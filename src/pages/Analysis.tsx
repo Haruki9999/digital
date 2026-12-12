@@ -1,0 +1,229 @@
+import { useMemo, type ReactNode } from 'react';
+import { Card } from '../components/Card';
+import { DataToolbar } from '../components/DataToolbar';
+import { ErrorState } from '../components/ErrorState';
+import { PageHeader } from '../components/PageHeader';
+import { PageSkeleton, Skeleton } from '../components/Skeleton';
+import { HBarChart, type BarRow } from '../components/charts/HBarChart';
+import { Heatmap } from '../components/charts/Heatmap';
+import { useDataVersion } from '../context/DataContext';
+import { useSettings } from '../context/SettingsContext';
+import { byBuilding, useBuildings, useDailyUsage, useHourlyUsage } from '../hooks/useData';
+import { dateLabel, fmtKwh, fmtNum, fmtPct, WEEKDAYS_MN } from '../lib/format';
+import {
+  detectAnomalies,
+  hourWeekdayMatrix,
+  loadProfile,
+  mean,
+  totalsByBuilding,
+  totalsByDay,
+  totalsByFloor,
+} from '../lib/stats';
+import { addDays, dayKey } from '../lib/time';
+
+const HEATMAP_WEEKS = 8;
+
+export default function Analysis() {
+  const { buildingId } = useDataVersion();
+  const { config } = useSettings();
+  const hourly = useHourlyUsage(HEATMAP_WEEKS);
+  const daily = useDailyUsage();
+  const buildings = useBuildings();
+  const nameOf = (id: string) => buildings.data?.find((b) => b.id === id)?.name ?? id;
+
+  const hourModel = useMemo(() => {
+    if (!hourly.data) return null;
+    const recs = byBuilding(hourly.data, buildingId);
+    const matrix = hourWeekdayMatrix(recs);
+    const profile = loadProfile(recs, config.workStartHour, 18);
+    const workAvg = mean(matrix.slice(0, 5).flatMap((r) => r.slice(9, 17)));
+    const nightAvg = mean(matrix.slice(0, 5).flatMap((r) => r.slice(1, 5)));
+    const sundayAvg = mean(matrix[6]);
+    return { matrix, profile, workAvg, nightAvg, sundayAvg };
+  }, [hourly.data, buildingId, config.workStartHour]);
+
+  const dayModel = useMemo(() => {
+    if (!daily.data || !buildings.data) return null;
+    // Compare the last 30 complete days.
+    const to = dayKey(new Date());
+    const from = dayKey(addDays(new Date(), -30));
+    const last30 = daily.data.filter((r) => {
+      const k = dayKey(new Date(r.timestamp));
+      return k >= from && k < to;
+    });
+    const pcs = new Map(buildings.data.map((b) => [b.id, b.computerCount]));
+    const buildingRows: BarRow[] = totalsByBuilding(last30).map((t) => ({
+      label: nameOf(t.key),
+      kwh: t.kwh,
+      note: pcs.get(t.key) ? `${fmtNum(t.kwh / pcs.get(t.key)!, 1)} кВт·ц` : undefined,
+      highlight: t.key === buildingId,
+    }));
+
+    const floorScope = byBuilding(last30, buildingId);
+    const hasFloors = floorScope.some((r) => r.floor !== undefined);
+    const floorRows: BarRow[] = hasFloors
+      ? buildingId
+        ? totalsByFloor(floorScope).map((t) => ({ label: `${t.key}-р давхар`, kwh: t.kwh }))
+        : buildings.data.flatMap((b) =>
+            totalsByFloor(byBuilding(last30, b.id)).map((t) => ({ label: `${b.name} · ${t.key}-р давхар`, kwh: t.kwh })),
+          )
+      : [];
+
+    // Anomalies are detected per building so a spike in one building is not hidden by the others.
+    const ids = buildingId ? [buildingId] : buildings.data.map((b) => b.id);
+    const anomalies = ids
+      .flatMap((id) => detectAnomalies(totalsByDay(byBuilding(daily.data, id))).map((a) => ({ ...a, buildingId: id })))
+      .sort((a, b) => (a.key < b.key ? 1 : -1));
+    return { buildingRows, floorRows, anomalies };
+  }, [daily.data, buildings.data, buildingId]);
+
+  const error = hourly.error ?? daily.error ?? buildings.error;
+  const retry = () => {
+    hourly.retry();
+    daily.retry();
+    buildings.retry();
+  };
+
+  return (
+    <>
+      <PageHeader title="Шинжилгээ" intro="Хэзээ, хаана, хэр их эрчим хүч зарцуулж байгааг нарийвчлан харах.">
+        <DataToolbar />
+      </PageHeader>
+
+      {error ? (
+        <ErrorState error={error} onRetry={retry} />
+      ) : !hourModel && !dayModel ? (
+        <PageSkeleton />
+      ) : (
+        <div className="space-y-4">
+          <Card
+            title="Цаг × гарагаар дундаж хэрэглээ"
+            subtitle={`Сүүлийн ${HEATMAP_WEEKS} долоо хоног, 1 цагт ногдох кВт·ц. Шөнө болон амралтын өдөр ч хэрэглээ тэг болдоггүй.`}
+          >
+            {hourModel ? (
+              <>
+                <Heatmap matrix={hourModel.matrix} />
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <Insight>
+                    Ажлын өдрийн шөнө (01–05 цаг) хэрэглээ нь ажлын цагийнхаас{' '}
+                    <strong>{fmtPct((hourModel.nightAvg / hourModel.workAvg) * 100, 0)}</strong> хэвээр байна — хүнгүй
+                    байранд асаалттай үлдсэн компьютер, гэрэлтүүлэг.
+                  </Insight>
+                  <Insight>
+                    {WEEKDAYS_MN[6]} гарагт цагт дунджаар <strong>{fmtKwh(hourModel.sundayAvg, 1)}</strong> зарцуулж
+                    байна. Хичээлгүй өдөр ч зогсдоггүй «суурь ачаалал».
+                  </Insight>
+                </div>
+              </>
+            ) : (
+              <Skeleton className="h-64" />
+            )}
+          </Card>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card title="Суурь ба оргил ачаалал" subtitle={`Сүүлийн ${HEATMAP_WEEKS} долоо хоног`}>
+              {hourModel ? <LoadCard {...hourModel.profile} /> : <Skeleton className="h-40" />}
+            </Card>
+
+            <Card title="Барилгуудын харьцуулалт" subtitle="Сүүлийн 30 хоногийн нийт хэрэглээ">
+              {dayModel ? (
+                <HBarChart data={dayModel.buildingRows} ariaLabel="Барилга тус бүрийн 30 хоногийн хэрэглээ" />
+              ) : (
+                <Skeleton className="h-40" />
+              )}
+            </Card>
+          </div>
+
+          {dayModel && dayModel.floorRows.length > 0 && (
+            <Card
+              title="Давхраар"
+              subtitle={`${buildingId ? nameOf(buildingId) : 'Бүх барилга'} · сүүлийн 30 хоног`}
+            >
+              <HBarChart data={dayModel.floorRows} ariaLabel="Давхар тус бүрийн 30 хоногийн хэрэглээ" labelWidth={buildingId ? 90 : 190} />
+            </Card>
+          )}
+
+          <Card
+            title="Хэвийн бус өдрүүд"
+            subtitle="Хэрэглээ нь ойролцоох ижил төрлийн өдрүүдийн дундаж + 2σ-с давсан өдрүүд (барилга тус бүрээр)"
+          >
+            {!dayModel ? (
+              <Skeleton className="h-24" />
+            ) : dayModel.anomalies.length === 0 ? (
+              <p className="text-sm text-muted">✓ Хэвийн бус өдөр илрээгүй.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="tabular w-full text-sm">
+                  <thead className="text-left text-muted">
+                    <tr>
+                      <th className="py-1.5 pr-3 font-medium">Огноо</th>
+                      <th className="py-1.5 pr-3 font-medium">Барилга</th>
+                      <th className="py-1.5 pr-3 text-right font-medium">Хэрэглээ</th>
+                      <th className="py-1.5 pr-3 text-right font-medium">Хэвийн дундаж</th>
+                      <th className="py-1.5 text-right font-medium">Зөрүү</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dayModel.anomalies.map((a) => (
+                      <tr key={a.key + a.buildingId} className="border-t border-line">
+                        <td className="py-1.5 pr-3">
+                          {dateLabel(a.key)}{' '}
+                          <span className="text-muted">({WEEKDAYS_MN[(new Date(`${a.key}T00:00:00`).getDay() + 6) % 7]})</span>
+                        </td>
+                        <td className="py-1.5 pr-3">{nameOf(a.buildingId)}</td>
+                        <td className="py-1.5 pr-3 text-right font-medium">{fmtKwh(a.kwh)}</td>
+                        <td className="py-1.5 pr-3 text-right text-muted">{fmtKwh(a.expected)}</td>
+                        <td className="py-1.5 text-right font-medium text-bad-ink">
+                          ▲ {fmtPct(((a.kwh - a.expected) / a.expected) * 100, 0)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Insight({ children }: { children: ReactNode }) {
+  return <p className="rounded-lg border-l-4 border-warn bg-warn-soft px-3 py-2 text-sm">{children}</p>;
+}
+
+function LoadCard({ baseKw, peakKw, baseShare, offHoursShare }: { baseKw: number; peakKw: number; baseShare: number; offHoursShare: number }) {
+  const ratio = peakKw ? baseKw / peakKw : 0;
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <p className="text-sm text-muted">Суурь ачаалал (шөнө)</p>
+          <p className="text-2xl font-semibold">{fmtNum(baseKw, 1)} кВт</p>
+        </div>
+        <div>
+          <p className="text-sm text-muted">Оргил ачаалал (95%)</p>
+          <p className="text-2xl font-semibold">{fmtNum(peakKw, 1)} кВт</p>
+        </div>
+      </div>
+      <div>
+        <div className="flex h-4 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+          <div className="bg-warn" style={{ width: `${ratio * 100}%` }} />
+          <div className="bg-accent" style={{ width: `${(1 - ratio) * 100}%`, marginLeft: 2 }} />
+        </div>
+        <p className="mt-1 text-sm text-muted">
+          Суурь ачаалал оргилын <strong className="text-ink">{fmtPct(ratio * 100, 0)}</strong>
+        </p>
+      </div>
+      <ul className="space-y-1 text-sm">
+        <li>
+          • Нийт хэрэглээний <strong>{fmtPct(baseShare * 100, 0)}</strong> нь тогтмол суурь ачаалал.
+        </li>
+        <li>
+          • <strong>{fmtPct(offHoursShare * 100, 0)}</strong> нь ажлын бус цагт (шөнө, амралтын өдөр) зарцуулагдсан.
+        </li>
+      </ul>
+    </div>
+  );
+}

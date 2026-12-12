@@ -1,0 +1,109 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Color roles. Meaning is consistent across the app:
+   accent = consumption (neutral), good = savings / decrease, bad = increase / waste. */
+:root {
+  color-scheme: light;
+  --page: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --ink: #191919;
+  --muted: #5e5e5e;
+  --border: rgba(11, 11, 11, 0.1);
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --accent: #257de0;
+  --accent-soft: #cce3fd;
+  --good: #0a8a1f;
+  --good-ink: #006c10;
+  --good-soft: #dcf5df;
+  --bad: #dc3c3d;
+  --bad-ink: #b42324;
+  --bad-soft: #fde3e3;
+  --warn: #f18a59;
+  --warn-ink: #9a4a14;
+  --warn-soft: #fdecdf;
+  /* sequential blue ramp (heatmap): light → dark */
+  --seq-1: #eaf3fe;
+  --seq-2: #cce3fd;
+  --seq-3: #9dc8f7;
+  --seq-4: #6aabf1;
+  --seq-5: #338ced;
+  --seq-6: #2370cd;
+  --seq-7: #1757ac;
+  --seq-8: #0e3d7e;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --surface: #191919;
+  --surface-2: #232323;
+  --ink: #efefef;
+  --muted: #a3a3a3;
+  --border: rgba(255, 255, 255, 0.1);
+  --grid: #303030;
+  --axis: #474747;
+  --accent: #338ced;
+  --accent-soft: #15325a;
+  --good: #0aac23;
+  --good-ink: #53c556;
+  --good-soft: #10331a;
+  --bad: #eb6263;
+  --bad-ink: #f08a8a;
+  --bad-soft: #3a1616;
+  --warn: #f18a59;
+  --warn-ink: #f5a87f;
+  --warn-soft: #3a2214;
+  /* dark mode: low values recede toward the dark surface */
+  --seq-1: #1a2533;
+  --seq-2: #0e3d7e;
+  --seq-3: #1757ac;
+  --seq-4: #2370cd;
+  --seq-5: #338ced;
+  --seq-6: #6aabf1;
+  --seq-7: #9dc8f7;
+  --seq-8: #cce3fd;
+}
+
+@theme inline {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-good-ink: var(--good-ink);
+  --color-good-soft: var(--good-soft);
+  --color-bad: var(--bad);
+  --color-bad-ink: var(--bad-ink);
+  --color-bad-soft: var(--bad-soft);
+  --color-warn: var(--warn);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-soft: var(--warn-soft);
+}
+
+html,
+body {
+  background: var(--page);
+  color: var(--ink);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
