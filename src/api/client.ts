@@ -2,7 +2,7 @@
 // otherwise from the built-in mock generator. Responses are cached in memory
 // so switching pages does not refetch (green software: fewer requests).
 
-import type { Building, UsageQuery, UsageRecord } from './types';
+import type { Building, SensorReading, UsageQuery, UsageRecord } from './types';
 
 const API_URL: string = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
 export const isMock = API_URL === '';
@@ -34,8 +34,8 @@ export function clearCache() {
   cache.clear();
 }
 
-async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, { headers: { Accept: 'application/json' } });
+async function getJson<T>(path: string, base = API_URL): Promise<T> {
+  const res = await fetch(`${base}${path}`, { headers: { Accept: 'application/json' } });
   if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
   return (await res.json()) as T;
 }
@@ -61,4 +61,41 @@ export function getUsage(q: UsageQuery): Promise<UsageRecord[]> {
     await mockDelay();
     return mockUsage(q);
   });
+}
+
+// ---------------------------------------------------------------------------
+// Light-sensor API (separate server): GET ${VITE_SENSOR_API_URL}/sensor/get
+// Returns every sample at once (no filtering on the server side).
+
+const SENSOR_URL: string = (import.meta.env.VITE_SENSOR_API_URL ?? '').replace(/\/+$/, '');
+export const hasSensorApi = SENSOR_URL !== '';
+
+let sensorFetch: Date | null = null;
+export const sensorFetchedAt = () => sensorFetch;
+
+function isReading(x: unknown): x is SensorReading {
+  const r = x as Record<string, unknown>;
+  return (
+    !!r &&
+    typeof r.sensor_name === 'string' &&
+    typeof r.date === 'string' &&
+    typeof r.time === 'string' &&
+    typeof r.building_num === 'string' &&
+    typeof r.room_num === 'string' &&
+    typeof r.isLightOn === 'boolean'
+  );
+}
+
+export function getSensorReadings(): Promise<SensorReading[]> {
+  return cached('sensor', async () => {
+    const data = await getJson<unknown>('/sensor/get', SENSOR_URL);
+    if (!Array.isArray(data)) throw new Error('Мэдрэгчийн API массив буцаасангүй');
+    sensorFetch = new Date();
+    return data.filter(isReading);
+  });
+}
+
+/** Drop only the sensor response so the next call refetches it. */
+export function clearSensorCache() {
+  cache.delete('sensor');
 }

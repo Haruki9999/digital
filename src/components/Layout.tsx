@@ -1,15 +1,15 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { Suspense } from 'react';
-import { isMock } from '../api/client';
+import { hasSensorApi, isMock } from '../api/client';
 import { useTheme } from '../context/ThemeContext';
 import { Icon, type IconName } from './Icon';
 import { PageSkeleton } from './Skeleton';
 
 const NAV: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'Нүүр', icon: 'overview' },
+  { to: '/twin', label: 'Дижитал ихэр', icon: 'building' },
   { to: '/analysis', label: 'Шинжилгээ', icon: 'analysis' },
   { to: '/savings', label: 'Хэмнэлт', icon: 'savings' },
-  { to: '/admin', label: 'Удирдлага', icon: 'shield' },
   { to: '/settings', label: 'Тохиргоо', icon: 'sliders' },
 ];
 
@@ -27,18 +27,18 @@ function Brand() {
   );
 }
 
-function ThemeButton({ withLabel = false }: { withLabel?: boolean }) {
+/** Icon-only theme toggle. The label stays available to screen readers and as a tooltip. */
+function ThemeButton() {
   const { theme, toggle } = useTheme();
   const label = theme === 'dark' ? 'Цайвар горим' : 'Бараан горим';
   return (
     <button
       onClick={toggle}
-      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted hover:bg-surface-2 hover:text-ink"
+      className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink"
       aria-label={label}
       title={label}
     >
       <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-      {withLabel && <span>{label}</span>}
     </button>
   );
 }
@@ -68,12 +68,18 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
-        <div className="mt-auto space-y-1 border-t border-line pt-3">
-          <p className="flex items-center gap-2 px-2.5 py-1 text-xs text-muted">
-            <span className={`h-1.5 w-1.5 rounded-full ${isMock ? 'bg-warn' : 'bg-good'}`} aria-hidden="true" />
-            {isMock ? 'Туршилтын өгөгдөл' : 'Бодит өгөгдөл'}
-          </p>
-          <ThemeButton withLabel />
+        <div className="mt-auto flex items-center justify-between border-t border-line pt-3">
+          <div className="space-y-1 px-2.5 text-xs text-muted">
+            <p className="flex items-center gap-2">
+              <span className={`h-1.5 w-1.5 rounded-full ${hasSensorApi ? 'bg-good' : 'bg-warn'}`} aria-hidden="true" />
+              Мэдрэгч: {hasSensorApi ? 'бодит' : 'тохируулаагүй'}
+            </p>
+            <p className="flex items-center gap-2">
+              <span className={`h-1.5 w-1.5 rounded-full ${isMock ? 'bg-warn' : 'bg-good'}`} aria-hidden="true" />
+              кВт·ц: {isMock ? 'туршилтын' : 'бодит'}
+            </p>
+          </div>
+          <ThemeButton />
         </div>
       </aside>
 

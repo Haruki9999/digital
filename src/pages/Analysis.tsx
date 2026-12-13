@@ -24,6 +24,9 @@ import { addDays, dayKey } from '../lib/time';
 
 const HEATMAP_WEEKS = 8;
 
+/** Floor "0" = rooms without a numbered floor (e.g. the reading hall). */
+const floorLabel = (key: string) => (key === '0' ? 'Бусад өрөө' : `${key}-р давхар`);
+
 export default function Analysis() {
   const { buildingId } = useDataVersion();
   const { config } = useSettings();
@@ -36,12 +39,12 @@ export default function Analysis() {
     if (!hourly.data) return null;
     const recs = byBuilding(hourly.data, buildingId);
     const matrix = hourWeekdayMatrix(recs);
-    const profile = loadProfile(recs, config.workStartHour, 18);
+    const profile = loadProfile(recs, config.workStartHour, config.workEndHour);
     const workAvg = mean(matrix.slice(0, 5).flatMap((r) => r.slice(9, 17)));
     const nightAvg = mean(matrix.slice(0, 5).flatMap((r) => r.slice(1, 5)));
     const sundayAvg = mean(matrix[6]);
     return { matrix, profile, workAvg, nightAvg, sundayAvg };
-  }, [hourly.data, buildingId, config.workStartHour]);
+  }, [hourly.data, buildingId, config.workStartHour, config.workEndHour]);
 
   const dayModel = useMemo(() => {
     if (!daily.data || !buildings.data) return null;
@@ -64,9 +67,9 @@ export default function Analysis() {
     const hasFloors = floorScope.some((r) => r.floor !== undefined);
     const floorRows: BarRow[] = hasFloors
       ? buildingId
-        ? totalsByFloor(floorScope).map((t) => ({ label: `${t.key}-р давхар`, kwh: t.kwh }))
+        ? totalsByFloor(floorScope).map((t) => ({ label: floorLabel(t.key), kwh: t.kwh }))
         : buildings.data.flatMap((b) =>
-            totalsByFloor(byBuilding(last30, b.id)).map((t) => ({ label: `${b.name} · ${t.key}-р давхар`, kwh: t.kwh })),
+            totalsByFloor(byBuilding(last30, b.id)).map((t) => ({ label: `${b.name.replace(/^Хичээлийн\s+/, '')} · ${floorLabel(t.key)}`, kwh: t.kwh })),
           )
       : [];
 
@@ -138,7 +141,7 @@ export default function Analysis() {
               title="Давхраар"
               subtitle={`${buildingId ? nameOf(buildingId) : 'Бүх барилга'} · сүүлийн 30 хоног`}
             >
-              <HBarChart data={dayModel.floorRows} ariaLabel="Давхар тус бүрийн 30 хоногийн хэрэглээ" labelWidth={buildingId ? 90 : 190} />
+              <HBarChart data={dayModel.floorRows} ariaLabel="Давхар тус бүрийн 30 хоногийн хэрэглээ" labelWidth={buildingId ? 100 : 170} />
             </Card>
           )}
 
@@ -193,7 +196,7 @@ export default function Analysis() {
 function Insight({ figure, children }: { figure: string; children: ReactNode }) {
   return (
     <div className="flex gap-4">
-      <p className="figure w-24 shrink-0 text-2xl font-semibold text-warn-ink">{figure}</p>
+      <p className="figure w-32 shrink-0 text-2xl font-semibold whitespace-nowrap text-warn-ink">{figure}</p>
       <p className="text-sm text-muted">{children}</p>
     </div>
   );

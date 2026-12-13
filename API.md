@@ -83,3 +83,45 @@ and `buildingId` must still be supported for other clients and future use.
 
 Responses are cached in memory in the browser, so each URL is requested once
 per page load. The "↻ Шинэчлэх" button clears the cache.
+
+---
+
+## Light-sensor API (already live)
+
+A separate FastAPI server provides light-sensor data. The dashboard's
+**Дижитал ихэр → Мэдрэгч** tab (`/twin?tab=sensors`) reads it. Configure it with `VITE_SENSOR_API_URL`
+(currently `http://15.235.162.197:8000`).
+
+### `GET /sensor/get`
+
+Returns **every** sample at once (no query parameters):
+
+```json
+[
+  { "sensor_name": "sensor_1", "date": "2026-12-12", "time": "16:32:37",
+    "building_num": "8", "room_num": "201", "isLightOn": false }
+]
+```
+
+- `date` / `time` are local time (Asia/Ulaanbaatar), no offset.
+- Sensors post a sample every ~7 seconds via `POST /sensor/publish`
+  (needs `username` + `token`; used by the sensors only, never by the dashboard).
+
+How the dashboard interprets it (`src/lib/sensor.ts`):
+- A sample's state holds until the next sample, but at most **120 s**. Longer
+  gaps are shown as "no data" and are not counted.
+- Room light is "on" when any sensor in the room is on.
+- Estimated energy = on-time × `lightWattsPerSensor` (Settings) per sensor.
+- "After hours" = outside weekday `workStartHour`–`workEndHour`, or weekends.
+
+### Requests to the sensor server team
+
+1. **Add time filtering**, e.g. `GET /sensor/get?from=2026-12-12T00:00:00&to=...`.
+   The response grows by ~25 000 rows per day (2 sensors × 1 sample / 7 s).
+   Without filtering every refresh downloads the full history, which gets slow
+   and wasteful. The dashboard refreshes every 5 minutes.
+2. **CORS:** currently only `http://localhost:5173` is allowed. Add the
+   production origin of the dashboard when it is deployed.
+3. **HTTPS:** if the dashboard is served over HTTPS, browsers block calls to an
+   `http://` API (mixed content). The API needs HTTPS too.
+4. Optionally include a timezone offset in the timestamps.

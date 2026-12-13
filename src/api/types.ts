@@ -26,3 +26,15 @@ export interface UsageQuery {
   to: string;
   granularity: Granularity;
 }
+
+/** One light-sensor sample from GET /sensor/get (sensor API). */
+export interface SensorReading {
+  sensor_name: string;
+  /** Local date "YYYY-MM-DD" */
+  date: string;
+  /** Local time "HH:MM:SS" */
+  time: string;
+  building_num: string;
+  room_num: string;
+  isLightOn: boolean;
+}

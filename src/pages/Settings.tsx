@@ -11,7 +11,8 @@ type Draft = Record<keyof AppConfig, string>;
 
 const GROUPS: { title: string; keys: (keyof AppConfig)[] }[] = [
   { title: 'Үнэ ба ялгарал', keys: ['tariffMntPerKwh', 'emissionFactorKgPerKwh', 'kgCo2PerTreePerYear'] },
-  { title: 'Хэмнэлтийн тооцоо', keys: ['idlePcWatts', 'workStartHour', 'nightsPerMonth'] },
+  { title: 'Хэмнэлтийн тооцоо', keys: ['idlePcWatts', 'workStartHour', 'workEndHour', 'nightsPerMonth'] },
+  { title: 'Гэрлийн мэдрэгч', keys: ['lightWattsPerSensor'] },
   { title: 'Зорилт', keys: ['reductionTargetPct'] },
 ];
 
@@ -98,12 +99,15 @@ export default function Settings() {
         <Card>
           <form onSubmit={onSubmit} noValidate>
             {GROUPS.map((g, i) => (
-              <fieldset key={g.title} className={i > 0 ? 'mt-6 border-t border-line pt-6' : ''}>
-                <legend className="mb-4 text-xs font-medium tracking-wide text-muted uppercase">{g.title}</legend>
-                <div className="grid gap-5 sm:grid-cols-2">
-                  {g.keys.map((k) => field(CONFIG_FIELDS.find((f) => f.key === k)!))}
-                </div>
-              </fieldset>
+              // Border sits on a wrapper: a <legend> is drawn on top of its fieldset's border.
+              <div key={g.title} className={i > 0 ? 'mt-6 border-t border-line pt-6' : ''}>
+                <fieldset>
+                  <legend className="mb-4 text-xs font-medium tracking-wide text-muted uppercase">{g.title}</legend>
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    {g.keys.map((k) => field(CONFIG_FIELDS.find((f) => f.key === k)!))}
+                  </div>
+                </fieldset>
+              </div>
             ))}
             <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-6">
               <button

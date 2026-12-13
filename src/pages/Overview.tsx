@@ -1,11 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Card } from '../components/Card';
 import { DataToolbar } from '../components/DataToolbar';
 import { Delta } from '../components/Delta';
 import { ErrorState } from '../components/ErrorState';
 import { KpiCard } from '../components/KpiCard';
-import { Notice } from '../components/Notice';
 import { PageHeader } from '../components/PageHeader';
 import { SdgSection } from '../components/SdgSection';
 import { PageSkeleton } from '../components/Skeleton';
@@ -22,7 +20,7 @@ import { addMonths, monthKey } from '../lib/time';
 
 export default function Overview() {
   const { buildingId } = useDataVersion();
-  const { config, isDefault } = useSettings();
+  const { config } = useSettings();
   const daily = useDailyUsage();
   const [method, setMethod] = useState<ForecastMethod | ''>('');
 
@@ -82,7 +80,7 @@ export default function Overview() {
 
   return (
     <>
-      <PageHeader title="Нүүр" intro="7, 8-р байрны цахилгааны хэрэглээний ерөнхий төлөв.">
+      <PageHeader title="Нүүр" intro="7, 8-р байрны цахилгааны хэрэглээ. Дижитал ихрийн загвар дээр суурилсан симуляц.">
         <DataToolbar />
       </PageHeader>
 
@@ -131,15 +129,6 @@ export default function Overview() {
               }
             />
           </div>
-
-          {(isDefault('tariffMntPerKwh') || isDefault('emissionFactorKgPerKwh')) && (
-            <Notice>
-              Тариф болон CO₂ коэффициент түр утгатай байна.{' '}
-              <Link to="/settings" className="text-ink underline underline-offset-2">
-                Тохиргоонд оруулах
-              </Link>
-            </Notice>
-          )}
 
           <Card
             title="Сарын хэрэглээ ба таамаг"

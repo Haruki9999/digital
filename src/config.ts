@@ -1,6 +1,12 @@
 // Default configuration. The Settings page (Тохиргоо) can override every value;
 // overrides are stored in localStorage. Components must read these via
 // useSettings() – never hardcode them.
+//
+// Tariff and CO₂ factor default to the digital twin's values
+// (simulation/num_building_8_power_consumption.ipynb), so the dashboard and the
+// notebook give the same numbers.
+
+import { twin } from './lib/twin';
 
 export interface AppConfig {
   /** Electricity tariff, ₮ per kWh. */
@@ -13,6 +19,10 @@ export interface AppConfig {
   reductionTargetPct: number;
   /** Hour when PCs are switched on again in the morning (savings calculator). */
   workStartHour: number;
+  /** End of the working day; light on after this counts as "after hours". */
+  workEndHour: number;
+  /** Power of the lights watched by one light sensor, watts. */
+  lightWattsPerSensor: number;
   /** Nights per month counted in the savings calculator. */
   nightsPerMonth: number;
   /** CO₂ absorbed by one tree per year, kg. */
@@ -20,14 +30,17 @@ export interface AppConfig {
 }
 
 export const DEFAULT_CONFIG: AppConfig = {
-  // PLACEHOLDER – тохируулах шаардлагатай: replace with the university's actual contract tariff.
-  tariffMntPerKwh: 250,
-  // PLACEHOLDER – албан эх сурвалжаас шалгах: Mongolian central grid (coal-heavy) factor,
-  // must be checked against an official source (e.g. Energy Regulatory Commission / UNFCCC data).
-  emissionFactorKgPerKwh: 0.9,
+  // From the digital twin notebook (280 ₮/kWh).
+  tariffMntPerKwh: twin.meta.tariffMntPerKwh,
+  // From the digital twin notebook (0.824 kg CO₂e/kWh). Cite the source in the report.
+  emissionFactorKgPerKwh: twin.meta.co2FactorKgPerKwh,
   idlePcWatts: 60,
   reductionTargetPct: 10,
   workStartHour: 8,
+  workEndHour: 18,
+  // PLACEHOLDER – тохируулах шаардлагатай: sum of the lamps one sensor watches
+  // (e.g. 8 LED tubes × 18 W ≈ 144 W). Count the lamps in the room.
+  lightWattsPerSensor: 144,
   nightsPerMonth: 30,
   // PLACEHOLDER – эх сурвалж иш татах: commonly quoted ≈ 22 kg CO₂ per mature tree per year;
   // the value used in the report must be cited.
@@ -54,8 +67,7 @@ export const CONFIG_FIELDS: ConfigField[] = [
     min: 0,
     max: 5000,
     step: 0.01,
-    placeholderNote: 'тохируулах шаардлагатай',
-    help: 'Их сургуулийн гэрээнд заасан 1 кВт·ц-ийн үнэ.',
+    help: 'Анхдагч утга нь дижитал ихрийн загвараас (280 ₮).',
   },
   {
     key: 'emissionFactorKgPerKwh',
@@ -64,8 +76,7 @@ export const CONFIG_FIELDS: ConfigField[] = [
     min: 0,
     max: 3,
     step: 0.001,
-    placeholderNote: 'албан эх сурвалжаас шалгах',
-    help: 'Төвийн эрчим хүчний системийн 1 кВт·ц-д ногдох CO₂.',
+    help: 'Анхдагч утга нь дижитал ихрийн загвараас (0.824). Тайланд эх сурвалжийг иш татна.',
   },
   {
     key: 'idlePcWatts',
@@ -93,6 +104,25 @@ export const CONFIG_FIELDS: ConfigField[] = [
     max: 12,
     step: 0.5,
     help: 'Компьютерыг өглөө асаах цаг (хэмнэлтийн тооцоонд).',
+  },
+  {
+    key: 'workEndHour',
+    label: 'Ажлын өдөр дуусах цаг',
+    unit: 'цаг',
+    min: 12,
+    max: 24,
+    step: 0.5,
+    help: 'Үүнээс хойш гэрэл асаалттай бол «ажлын бус цаг» гэж тооцно.',
+  },
+  {
+    key: 'lightWattsPerSensor',
+    label: 'Мэдрэгчийн гэрлийн чадал (нөөц утга)',
+    unit: 'Вт',
+    min: 0,
+    max: 5000,
+    step: 1,
+    placeholderNote: 'тохируулах шаардлагатай',
+    help: 'Дижитал ихэрт гэрлийн тоо нь бүртгэгдээгүй өрөөнд ашиглана (жишээ нь 8-201).',
   },
   {
     key: 'nightsPerMonth',

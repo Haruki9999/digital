@@ -10,6 +10,7 @@ import { useDataVersion } from '../context/DataContext';
 import { useSettings } from '../context/SettingsContext';
 import { useBuildings } from '../hooks/useData';
 import { offHoursPerNight, savedCo2, savedKwh, savedMnt, treeEquivalent } from '../lib/calc';
+import { twin } from '../lib/twin';
 import { fmtCo2, fmtHour, fmtKwh, fmtMnt, fmtNum } from '../lib/format';
 
 const TIPS = [
@@ -171,6 +172,56 @@ export default function Savings() {
               </Card>
             </div>
           </div>
+
+          <Card
+            title="Дижитал ихрийн хэмнэлтийн хувилбарууд"
+            subtitle={`Гэрэл асаалттай цагийг (${fmtNum(twin.meta.avgLightsOnHoursPerDay, 1)} ц/өдөр) бууруулбал, бүх ${twin.rooms.length} өрөөнд, жилд`}
+          >
+            <div className="-mx-1 overflow-x-auto">
+              <table className="tabular w-full min-w-[640px] text-sm">
+                <thead className="text-muted">
+                  <tr>
+                    <th rowSpan={2} className="px-1 py-2 text-left font-medium">
+                      Бууруулалт
+                    </th>
+                    <th colSpan={3} className="border-b border-line px-1 py-2 text-right font-medium">
+                      Зөвхөн гэрэл
+                    </th>
+                    <th colSpan={3} className="border-b border-line px-1 py-2 text-right font-medium">
+                      Бүх тоног төхөөрөмж
+                    </th>
+                  </tr>
+                  <tr className="border-b border-line">
+                    {['кВт·ц', '₮', 'CO₂', 'кВт·ц', '₮', 'CO₂'].map((h, i) => (
+                      <th key={i} className="px-1 py-1.5 text-right text-xs font-medium">
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {twin.scenarios.map((s) => (
+                    <tr key={s.reductionPct} className="border-b border-line">
+                      <td className="px-1 py-2.5">
+                        <span className="font-semibold">{s.reductionPct}%</span>{' '}
+                        <span className="text-xs text-muted">−{fmtNum(s.savedHoursPerDay, 2)} ц/өдөр</span>
+                      </td>
+                      <td className="px-1 py-2.5 text-right">{fmtNum(s.lightsOnly.yearlyKwh)}</td>
+                      <td className="px-1 py-2.5 text-right">{fmtMnt(savedMnt(s.lightsOnly.yearlyKwh, config.tariffMntPerKwh))}</td>
+                      <td className="px-1 py-2.5 text-right">{fmtNum(savedCo2(s.lightsOnly.yearlyKwh, config.emissionFactorKgPerKwh) / 1000, 1)} т</td>
+                      <td className="px-1 py-2.5 text-right font-medium text-good-ink">{fmtNum(s.allEquipment.yearlyKwh)}</td>
+                      <td className="px-1 py-2.5 text-right font-medium text-good-ink">{fmtMnt(savedMnt(s.allEquipment.yearlyKwh, config.tariffMntPerKwh))}</td>
+                      <td className="px-1 py-2.5 text-right font-medium text-good-ink">{fmtNum(savedCo2(s.allEquipment.yearlyKwh, config.emissionFactorKgPerKwh) / 1000, 1)} т</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3 text-xs text-muted">
+              «Бүх тоног төхөөрөмж» = гэрэлтэй хамт компьютер, проекторыг ч эрт унтраавал. Эх сурвалж:{' '}
+              <code className="text-ink">simulation/web_data/savings_simulation.json</code>
+            </p>
+          </Card>
 
           <Card title="Эрчим хүч хэмнэх зөвлөмж">
             <ol className="grid gap-x-10 sm:grid-cols-2">
