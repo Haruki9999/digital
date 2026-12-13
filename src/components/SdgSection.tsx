@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Card } from '../components/Card';
-import { DataToolbar } from '../components/DataToolbar';
+import { Delta } from '../components/Delta';
 import { ErrorState } from '../components/ErrorState';
-import { PageHeader } from '../components/PageHeader';
+import { Icon } from '../components/Icon';
 import { ReductionProgress } from '../components/ProgressBar';
 import { Skeleton } from '../components/Skeleton';
 import { useDataVersion } from '../context/DataContext';
 import { useSettings } from '../context/SettingsContext';
 import { byBuilding, useBuildings, useDailyUsage } from '../hooks/useData';
 import { reductionPercent } from '../lib/calc';
-import { dateLabel, fmtKwh, fmtNum, fmtPct, monthLabel } from '../lib/format';
+import { dateLabel, fmtKwh, fmtNum, monthLabel } from '../lib/format';
 import { semesterRange } from '../lib/period';
 import { sum, totalsByDay, totalsByMonth } from '../lib/stats';
 import { addMonths, dayKey, monthKey } from '../lib/time';
@@ -58,7 +58,8 @@ const GOALS = [
   },
 ];
 
-export default function Sdg() {
+/** SDG section shown at the bottom of the Overview page. Uses the shared building filter. */
+export function SdgSection() {
   const { config } = useSettings();
   const { buildingId } = useDataVersion();
   const daily = useDailyUsage();
@@ -104,30 +105,34 @@ export default function Sdg() {
   const error = daily.error ?? buildings.error;
 
   return (
-    <>
-      <PageHeader
-        title="Тогтвортой хөгжил"
-        intro="Энэ төсөл НҮБ-ын Тогтвортой хөгжлийн зорилгуудад (ТХЗ) хэрхэн хувь нэмэр оруулж байна."
-      >
-        <DataToolbar />
-      </PageHeader>
+    <section aria-labelledby="sdg-heading" className="mt-12 border-t border-line pt-10">
+      <div className="mb-6">
+        <h2 id="sdg-heading" className="text-xl font-semibold sm:text-2xl">
+          Тогтвортой хөгжил
+        </h2>
+        <p className="mt-1.5 max-w-xl text-sm text-muted">
+          Энэ төсөл НҮБ-ын Тогтвортой хөгжлийн зорилгуудад (ТХЗ) хэрхэн хувь нэмэр оруулж байна.
+        </p>
+      </div>
 
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {GOALS.map((g) => (
-            <article key={g.goal} className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
-              <div className="flex items-center gap-3 p-3" style={{ background: g.color, color: g.ink }}>
-                <span className="text-4xl leading-none font-black">{g.goal}</span>
-                <span className="text-sm leading-tight font-semibold">
-                  ТХЗ {g.goal}
-                  <br />
-                  {g.title}
+            <article key={g.goal} className="flex flex-col rounded-xl border border-line bg-surface p-5">
+              <div className="flex items-center gap-3">
+                <span
+                  className="figure grid h-11 w-11 shrink-0 place-items-center rounded-lg text-xl font-bold"
+                  style={{ background: g.color, color: g.ink }}
+                  aria-label={`ТХЗ ${g.goal}`}
+                >
+                  {g.goal}
+                </span>
+                <span className="text-xs text-muted">
+                  Зорилт <span className="tabular font-medium text-ink">{g.target}</span>
                 </span>
               </div>
-              <div className="flex-1 p-3 text-sm">
-                <p className="mb-1 text-xs font-semibold text-muted">Зорилт {g.target}</p>
-                <p>{g.text}</p>
-              </div>
+              <h3 className="mt-4 text-sm font-semibold">{g.title}</h3>
+              <p className="mt-1.5 text-sm text-muted">{g.text}</p>
             </article>
           ))}
         </div>
@@ -145,9 +150,20 @@ export default function Sdg() {
               ) : model.semester.reduction === null ? (
                 <p className="text-sm text-muted">Өмнөх оны мөн үеийн өгөгдөл хүрэлцэхгүй байна.</p>
               ) : (
-                <div className="pt-6">
-                  <ReductionProgress actualPct={model.semester.reduction} targetPct={config.reductionTargetPct} />
-                  <dl className="tabular mt-3 grid grid-cols-2 gap-2 text-sm">
+                <div>
+                  <p className="figure flex items-baseline gap-2">
+                    <span
+                      className={`text-4xl font-semibold ${model.semester.reduction >= 0 ? 'text-good-ink' : 'text-bad-ink'}`}
+                    >
+                      {model.semester.reduction >= 0 ? '−' : '+'}
+                      {fmtNum(Math.abs(model.semester.reduction), 1)}%
+                    </span>
+                    <span className="text-sm text-muted">/ зорилт −{fmtNum(config.reductionTargetPct, 1)}%</span>
+                  </p>
+                  <div className="mt-8">
+                    <ReductionProgress actualPct={model.semester.reduction} targetPct={config.reductionTargetPct} />
+                  </div>
+                  <dl className="tabular mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4 text-sm">
                     <div>
                       <dt className="text-muted">Энэ улирал</dt>
                       <dd className="font-medium">{fmtKwh(model.semester.cur)}</dd>
@@ -172,13 +188,18 @@ export default function Sdg() {
               {!model ? (
                 <Skeleton className="h-28" />
               ) : (
-                <ol className="space-y-2">
+                <ol className="divide-y divide-line">
                   {model.ranking.map((b, i) => {
                     const r = b.reduction;
                     return (
-                      <li key={b.id} className="flex items-center gap-3 rounded-lg bg-surface-2 p-3">
-                        <span className="w-8 text-center text-2xl" aria-label={`${i + 1}-р байр`}>
-                          {['🥇', '🥈', '🥉'][i] ?? `${i + 1}.`}
+                      <li key={b.id} className="flex items-center gap-4 py-3.5">
+                        <span
+                          className={`figure grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-semibold ${
+                            i === 0 ? 'bg-brand text-white dark:text-[#0d0e10]' : 'bg-surface-2 text-muted'
+                          }`}
+                          aria-label={`${i + 1}-р байр`}
+                        >
+                          {i + 1}
                         </span>
                         <span className="flex-1">
                           <span className="block font-medium">{b.name}</span>
@@ -188,10 +209,8 @@ export default function Sdg() {
                         </span>
                         {r === null ? (
                           <span className="text-muted">—</span>
-                        ) : r >= 0 ? (
-                          <span className="tabular font-semibold text-good-ink">▼ {fmtPct(r)} хэмнэсэн</span>
                         ) : (
-                          <span className="tabular font-semibold text-bad-ink">▲ {fmtPct(-r)} өссөн</span>
+                          <Delta pct={-r} />
                         )}
                       </li>
                     );
@@ -204,7 +223,7 @@ export default function Sdg() {
 
         <GreenDigital />
       </div>
-    </>
+    </section>
   );
 }
 
@@ -231,23 +250,27 @@ function GreenDigital() {
     'Өдөр, сарын нэгтгэлийг нэг хүсэлтээр авч, хуудаснуудад дахин ашиглана.',
   ];
   return (
-    <Card title="🌱 Ногоон дижитал" subtitle="Энэ вэб сайт өөрөө ч эрчим хүч хэмнэхээр бүтээгдсэн.">
-      <ul className="grid gap-2 text-sm sm:grid-cols-2">
-        {points.map((p) => (
-          <li key={p} className="flex gap-2">
-            <span className="text-good-ink" aria-hidden="true">
-              ✓
-            </span>
-            {p}
-          </li>
-        ))}
-      </ul>
-      {kb !== null && (
-        <p className="mt-3 text-sm text-muted">
-          Энэ удаагийн нээлтэд сүлжээгээр нийт <strong className="tabular text-ink">{fmtNum(kb, 0)} КБ</strong>{' '}
-          татсан.
-        </p>
-      )}
+    <Card title="Ногоон дижитал" subtitle="Энэ вэб сайт өөрөө ч эрчим хүч хэмнэхээр бүтээгдсэн.">
+      <div className="grid gap-6 lg:grid-cols-[1fr_200px]">
+        <ul className="grid gap-x-8 gap-y-2.5 text-sm sm:grid-cols-2">
+          {points.map((p) => (
+            <li key={p} className="flex gap-2.5">
+              <span className="mt-0.5 text-good-ink">
+                <Icon name="check" size={16} />
+              </span>
+              <span className="text-muted">{p}</span>
+            </li>
+          ))}
+        </ul>
+        {kb !== null && (
+          <div className="border-line lg:border-l lg:pl-6">
+            <p className="figure text-4xl font-semibold">
+              {fmtNum(kb, 0)} <span className="text-lg text-muted">КБ</span>
+            </p>
+            <p className="mt-1 text-sm text-muted">энэ удаагийн нээлтэд сүлжээгээр татсан нийт хэмжээ</p>
+          </div>
+        )}
+      </div>
     </Card>
   );
 }

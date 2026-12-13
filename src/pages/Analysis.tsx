@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Card } from '../components/Card';
 import { DataToolbar } from '../components/DataToolbar';
 import { ErrorState } from '../components/ErrorState';
+import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { PageSkeleton, Skeleton } from '../components/Skeleton';
 import { HBarChart, type BarRow } from '../components/charts/HBarChart';
@@ -103,15 +104,13 @@ export default function Analysis() {
             {hourModel ? (
               <>
                 <Heatmap matrix={hourModel.matrix} />
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <Insight>
-                    Ажлын өдрийн шөнө (01–05 цаг) хэрэглээ нь ажлын цагийнхаас{' '}
-                    <strong>{fmtPct((hourModel.nightAvg / hourModel.workAvg) * 100, 0)}</strong> хэвээр байна — хүнгүй
-                    байранд асаалттай үлдсэн компьютер, гэрэлтүүлэг.
+                <div className="mt-6 grid gap-6 border-t border-line pt-5 sm:grid-cols-2">
+                  <Insight figure={fmtPct((hourModel.nightAvg / hourModel.workAvg) * 100, 0)}>
+                    Ажлын өдрийн шөнө (01–05 цаг) хэрэглээ ажлын цагийн хэрэглээний ийм хувьтай тэнцэж байна. Хүнгүй
+                    байранд компьютер, гэрэл асаалттай үлддэг.
                   </Insight>
-                  <Insight>
-                    {WEEKDAYS_MN[6]} гарагт цагт дунджаар <strong>{fmtKwh(hourModel.sundayAvg, 1)}</strong> зарцуулж
-                    байна. Хичээлгүй өдөр ч зогсдоггүй «суурь ачаалал».
+                  <Insight figure={fmtKwh(hourModel.sundayAvg, 1)}>
+                    {WEEKDAYS_MN[6]} гарагт цаг тутамд дунджаар зарцуулдаг. Хичээлгүй өдөр ч суурь ачаалал зогсдоггүй.
                   </Insight>
                 </div>
               </>
@@ -150,31 +149,33 @@ export default function Analysis() {
             {!dayModel ? (
               <Skeleton className="h-24" />
             ) : dayModel.anomalies.length === 0 ? (
-              <p className="text-sm text-muted">✓ Хэвийн бус өдөр илрээгүй.</p>
+              <p className="text-sm text-muted">Хэвийн бус өдөр илрээгүй.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="tabular w-full text-sm">
                   <thead className="text-left text-muted">
                     <tr>
-                      <th className="py-1.5 pr-3 font-medium">Огноо</th>
-                      <th className="py-1.5 pr-3 font-medium">Барилга</th>
-                      <th className="py-1.5 pr-3 text-right font-medium">Хэрэглээ</th>
-                      <th className="py-1.5 pr-3 text-right font-medium">Хэвийн дундаж</th>
-                      <th className="py-1.5 text-right font-medium">Зөрүү</th>
+                      <th className="py-2.5 pr-3 font-medium">Огноо</th>
+                      <th className="py-2.5 pr-3 font-medium">Барилга</th>
+                      <th className="py-2.5 pr-3 text-right font-medium">Хэрэглээ</th>
+                      <th className="py-2.5 pr-3 text-right font-medium">Хэвийн дундаж</th>
+                      <th className="py-2.5 text-right font-medium">Зөрүү</th>
                     </tr>
                   </thead>
                   <tbody>
                     {dayModel.anomalies.map((a) => (
                       <tr key={a.key + a.buildingId} className="border-t border-line">
-                        <td className="py-1.5 pr-3">
+                        <td className="py-2.5 pr-3">
                           {dateLabel(a.key)}{' '}
                           <span className="text-muted">({WEEKDAYS_MN[(new Date(`${a.key}T00:00:00`).getDay() + 6) % 7]})</span>
                         </td>
-                        <td className="py-1.5 pr-3">{nameOf(a.buildingId)}</td>
-                        <td className="py-1.5 pr-3 text-right font-medium">{fmtKwh(a.kwh)}</td>
-                        <td className="py-1.5 pr-3 text-right text-muted">{fmtKwh(a.expected)}</td>
-                        <td className="py-1.5 text-right font-medium text-bad-ink">
-                          ▲ {fmtPct(((a.kwh - a.expected) / a.expected) * 100, 0)}
+                        <td className="py-2.5 pr-3">{nameOf(a.buildingId)}</td>
+                        <td className="py-2.5 pr-3 text-right font-medium">{fmtKwh(a.kwh)}</td>
+                        <td className="py-2.5 pr-3 text-right text-muted">{fmtKwh(a.expected)}</td>
+                        <td className="py-2.5 text-right">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-bad-soft px-2 py-0.5 text-xs font-medium text-bad-ink">
+                            <Icon name="up" size={12} />+{fmtPct(((a.kwh - a.expected) / a.expected) * 100, 0)}
+                          </span>
                         </td>
                       </tr>
                     ))}
@@ -189,8 +190,13 @@ export default function Analysis() {
   );
 }
 
-function Insight({ children }: { children: ReactNode }) {
-  return <p className="rounded-lg border-l-4 border-warn bg-warn-soft px-3 py-2 text-sm">{children}</p>;
+function Insight({ figure, children }: { figure: string; children: ReactNode }) {
+  return (
+    <div className="flex gap-4">
+      <p className="figure w-24 shrink-0 text-2xl font-semibold text-warn-ink">{figure}</p>
+      <p className="text-sm text-muted">{children}</p>
+    </div>
+  );
 }
 
 function LoadCard({ baseKw, peakKw, baseShare, offHoursShare }: { baseKw: number; peakKw: number; baseShare: number; offHoursShare: number }) {
@@ -200,30 +206,32 @@ function LoadCard({ baseKw, peakKw, baseShare, offHoursShare }: { baseKw: number
       <div className="grid grid-cols-2 gap-3">
         <div>
           <p className="text-sm text-muted">Суурь ачаалал (шөнө)</p>
-          <p className="text-2xl font-semibold">{fmtNum(baseKw, 1)} кВт</p>
+          <p className="figure mt-1 text-2xl font-semibold">{fmtNum(baseKw, 1)} кВт</p>
         </div>
         <div>
           <p className="text-sm text-muted">Оргил ачаалал (95%)</p>
-          <p className="text-2xl font-semibold">{fmtNum(peakKw, 1)} кВт</p>
+          <p className="figure mt-1 text-2xl font-semibold">{fmtNum(peakKw, 1)} кВт</p>
         </div>
       </div>
       <div>
-        <div className="flex h-4 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
-          <div className="bg-warn" style={{ width: `${ratio * 100}%` }} />
-          <div className="bg-accent" style={{ width: `${(1 - ratio) * 100}%`, marginLeft: 2 }} />
+        <div className="flex h-2.5 gap-0.5" aria-hidden="true">
+          <div className="rounded-l-full bg-warn" style={{ width: `${ratio * 100}%` }} />
+          <div className="flex-1 rounded-r-full bg-accent" />
         </div>
         <p className="mt-1 text-sm text-muted">
           Суурь ачаалал оргилын <strong className="text-ink">{fmtPct(ratio * 100, 0)}</strong>
         </p>
       </div>
-      <ul className="space-y-1 text-sm">
-        <li>
-          • Нийт хэрэглээний <strong>{fmtPct(baseShare * 100, 0)}</strong> нь тогтмол суурь ачаалал.
-        </li>
-        <li>
-          • <strong>{fmtPct(offHoursShare * 100, 0)}</strong> нь ажлын бус цагт (шөнө, амралтын өдөр) зарцуулагдсан.
-        </li>
-      </ul>
+      <dl className="grid grid-cols-2 gap-4 border-t border-line pt-4 text-sm">
+        <div>
+          <dt className="text-muted">Тогтмол суурь ачааллын хувь</dt>
+          <dd className="figure mt-1 text-lg font-semibold">{fmtPct(baseShare * 100, 0)}</dd>
+        </div>
+        <div>
+          <dt className="text-muted">Ажлын бус цагт зарцуулсан</dt>
+          <dd className="figure mt-1 text-lg font-semibold">{fmtPct(offHoursShare * 100, 0)}</dd>
+        </div>
+      </dl>
     </div>
   );
 }

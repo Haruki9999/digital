@@ -15,8 +15,8 @@ Returns the list of buildings.
 
 ```json
 [
-  { "id": "b1", "name": "Хичээлийн I байр", "computerCount": 160 },
-  { "id": "b2", "name": "Хичээлийн II байр", "computerCount": 96 }
+  { "id": "b7", "name": "Хичээлийн 7-р байр", "computerCount": 160 },
+  { "id": "b8", "name": "Хичээлийн 8-р байр", "computerCount": 96 }
 ]
 ```
 
@@ -37,15 +37,15 @@ Query parameters:
 | `from`        | yes      | `2025-07-01T00:00:00+08:00`   | ISO 8601, **inclusive**                 |
 | `to`          | yes      | `2026-12-12T23:00:00+08:00`   | ISO 8601, **exclusive**                 |
 | `granularity` | yes      | `hour` \| `day` \| `month`    | size of each time bucket                |
-| `buildingId`  | no       | `b1`                          | omit → all buildings                    |
+| `buildingId`  | no       | `b7`                          | omit → all buildings                    |
 
 Response: an array of records, **one record per (time bucket, building, floor)**.
 `kwh` is the sum of energy in that bucket.
 
 ```json
 [
-  { "timestamp": "2026-11-01T00:00:00+08:00", "buildingId": "b1", "floor": 1, "kwh": 5321.4 },
-  { "timestamp": "2026-11-01T00:00:00+08:00", "buildingId": "b1", "floor": 2, "kwh": 4987.0 }
+  { "timestamp": "2026-11-01T00:00:00+08:00", "buildingId": "b7", "floor": 1, "kwh": 5321.4 },
+  { "timestamp": "2026-11-01T00:00:00+08:00", "buildingId": "b7", "floor": 2, "kwh": 4987.0 }
 ]
 ```
 
@@ -73,7 +73,7 @@ Typical requests made by the dashboard:
 
 | request                              | used by                   |
 |--------------------------------------|---------------------------|
-| `granularity=day`, last 18 months    | Overview, Analysis, SDG (one shared request) |
+| `granularity=day`, last 18 months    | Overview (incl. SDG section), Analysis (one shared request) |
 | `granularity=hour`, last 8 weeks     | Analysis (heatmap, base/peak load) |
 | `/api/buildings`                     | all pages                 |
 

@@ -33,7 +33,7 @@ export function Heatmap({ matrix }: { matrix: number[][] }) {
             return (
               <div
                 key={`band${h}`}
-                className={`h-1.5 rounded-sm ${night ? 'bg-ink/60' : 'bg-transparent'}`}
+                className={`h-1.5 rounded-sm ${night ? 'bg-muted/50' : 'bg-transparent'}`}
                 aria-hidden="true"
               />
             );
@@ -63,7 +63,7 @@ export function Heatmap({ matrix }: { matrix: number[][] }) {
         </p>
         <div className="flex items-center gap-2 text-muted">
           <span className="flex items-center gap-1">
-            <span className="inline-block h-1.5 w-4 rounded-sm bg-ink/60" aria-hidden="true" /> шөнө
+            <span className="inline-block h-1.5 w-4 rounded-sm bg-muted/50" aria-hidden="true" /> шөнө
           </span>
           <span className="tabular">0</span>
           <span className="flex" aria-hidden="true">

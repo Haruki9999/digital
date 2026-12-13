@@ -1,16 +1,16 @@
 export function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`rounded-lg bg-surface-2 ${className}`} aria-hidden="true" />;
+  return <div className={`rounded-xl bg-surface-2 ${className}`} aria-hidden="true" />;
 }
 
 export function PageSkeleton() {
   return (
     <div className="space-y-4" role="status" aria-label="Ачаалж байна">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {Array.from({ length: 6 }, (_, i) => (
-          <Skeleton key={i} className="h-24" />
-        ))}
+      <div className="grid gap-4 lg:grid-cols-4">
+        <Skeleton className="h-44 lg:col-span-2" />
+        <Skeleton className="h-44" />
+        <Skeleton className="h-44" />
       </div>
-      <Skeleton className="h-80" />
+      <Skeleton className="h-96" />
       <span className="sr-only">Ачаалж байна…</span>
     </div>
   );

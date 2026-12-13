@@ -4,17 +4,16 @@ interface Props {
   label: string;
   value: ReactNode;
   sub?: ReactNode;
-  tone?: 'neutral' | 'good' | 'bad';
+  className?: string;
 }
 
-export function KpiCard({ label, value, sub, tone = 'neutral' }: Props) {
-  const bar = tone === 'good' ? 'bg-good' : tone === 'bad' ? 'bg-bad' : 'bg-accent';
+/** Compact stat tile: label, big figure, optional footnote. */
+export function KpiCard({ label, value, sub, className = '' }: Props) {
   return (
-    <div className="relative min-w-0 overflow-hidden rounded-xl border border-line bg-surface p-3 sm:p-4">
-      <span className={`absolute inset-y-0 left-0 w-1 ${bar}`} aria-hidden="true" />
+    <div className={`flex min-w-0 flex-col rounded-xl border border-line bg-surface p-5 ${className}`}>
       <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 text-xl leading-tight font-semibold break-words sm:text-2xl">{value}</p>
-      {sub && <p className="mt-1 text-sm">{sub}</p>}
+      <p className="figure mt-2 text-2xl leading-tight font-semibold break-words">{value}</p>
+      {sub && <div className="mt-auto pt-2 text-sm text-muted">{sub}</div>}
     </div>
   );
 }

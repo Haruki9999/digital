@@ -1,5 +1,5 @@
 // Mock data generator. Produces deterministic, realistic hourly consumption
-// for 3 buildings (per floor) over the last 18 calendar months.
+// for the academic buildings no. 7 and 8 (per floor) over the last 18 calendar months.
 //
 // Model (per floor, per hour):
 //   kW = baseLoad + occupancy × activeLoad, scaled by season, trend and noise
@@ -24,9 +24,9 @@ interface MockBuilding extends Building {
 }
 
 const MOCK_BUILDINGS: MockBuilding[] = [
-  { id: 'b1', name: 'Хичээлийн I байр', computerCount: 160, floors: 4, trendPerYear: -0.07, baseKw: 2.2, activeKw: 6 },
-  { id: 'b2', name: 'Хичээлийн II байр', computerCount: 96, floors: 3, trendPerYear: 0.03, baseKw: 1.8, activeKw: 5 },
-  { id: 'b3', name: 'Номын сан', computerCount: 60, floors: 2, trendPerYear: -0.03, baseKw: 2.5, activeKw: 4.5 },
+  // computerCount / floors are mock guesses – the real values come from GET /api/buildings.
+  { id: 'b7', name: 'Хичээлийн 7-р байр', computerCount: 160, floors: 4, trendPerYear: -0.07, baseKw: 2.2, activeKw: 6 },
+  { id: 'b8', name: 'Хичээлийн 8-р байр', computerCount: 96, floors: 3, trendPerYear: 0.03, baseKw: 1.8, activeKw: 5 },
 ];
 
 const IDLE_PC_KW = 0.06; // PC left on, idle
@@ -71,9 +71,9 @@ function hourOccupancy(weekdayMon0: number, hour: number): number {
 
 /** Anomaly day offsets (days after series start) and building. */
 const ANOMALIES = [
-  { dayOffset: 95, buildingId: 'b2', factor: 2.4 },
-  { dayOffset: 260, buildingId: 'b1', factor: 2.0 },
-  { dayOffset: 430, buildingId: 'b3', factor: 2.6 },
+  { dayOffset: 95, buildingId: 'b8', factor: 2.4 },
+  { dayOffset: 260, buildingId: 'b7', factor: 2.0 },
+  { dayOffset: 430, buildingId: 'b8', factor: 2.6 },
 ];
 
 interface Series {

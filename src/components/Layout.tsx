@@ -1,66 +1,107 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { Suspense } from 'react';
+import { isMock } from '../api/client';
 import { useTheme } from '../context/ThemeContext';
+import { Icon, type IconName } from './Icon';
 import { PageSkeleton } from './Skeleton';
 
-const NAV = [
-  { to: '/', label: 'Нүүр' },
-  { to: '/analysis', label: 'Шинжилгээ' },
-  { to: '/savings', label: 'Хэмнэлт' },
-  { to: '/sdg', label: 'Тогтвортой хөгжил' },
-  { to: '/admin', label: 'Удирдлага' },
-  { to: '/settings', label: 'Тохиргоо' },
+const NAV: { to: string; label: string; icon: IconName }[] = [
+  { to: '/', label: 'Нүүр', icon: 'overview' },
+  { to: '/analysis', label: 'Шинжилгээ', icon: 'analysis' },
+  { to: '/savings', label: 'Хэмнэлт', icon: 'savings' },
+  { to: '/admin', label: 'Удирдлага', icon: 'shield' },
+  { to: '/settings', label: 'Тохиргоо', icon: 'sliders' },
 ];
 
-export function Layout() {
-  const { theme, toggle } = useTheme();
+function Brand() {
   return (
-    <div className="min-h-screen">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-2">
+    <div className="flex items-center gap-2.5">
+      <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-white dark:text-[#0d0e10]">
+        <Icon name="bolt" size={17} />
+      </span>
+      <span className="leading-tight">
+        <span className="block text-sm font-semibold">Кампусын цахилгаан</span>
+        <span className="block text-xs text-muted">7, 8-р байр</span>
+      </span>
+    </div>
+  );
+}
+
+function ThemeButton({ withLabel = false }: { withLabel?: boolean }) {
+  const { theme, toggle } = useTheme();
+  const label = theme === 'dark' ? 'Цайвар горим' : 'Бараан горим';
+  return (
+    <button
+      onClick={toggle}
+      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted hover:bg-surface-2 hover:text-ink"
+      aria-label={label}
+      title={label}
+    >
+      <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+      {withLabel && <span>{label}</span>}
+    </button>
+  );
+}
+
+const linkClass = ({ isActive }: { isActive: boolean }) =>
+  `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm whitespace-nowrap transition-colors ${
+    isActive ? 'bg-surface-2 font-medium text-ink' : 'text-muted hover:bg-surface-2/60 hover:text-ink'
+  }`;
+
+export function Layout() {
+  return (
+    <div className="min-h-screen lg:grid lg:grid-cols-[232px_1fr]">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-surface focus:p-2">
         Үндсэн агуулга руу шилжих
       </a>
-      <header className="sticky top-0 z-10 border-b border-line bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5">
-          <span className="flex items-center gap-2 font-bold whitespace-nowrap">
-            <span className="grid h-7 w-7 place-items-center rounded-md bg-good text-white" aria-hidden="true">
-              ⚡
-            </span>
-            <span className="hidden sm:inline">Кампусын цахилгаан</span>
-          </span>
-          <nav aria-label="Үндсэн цэс" className="-mx-1 flex flex-1 gap-1 overflow-x-auto">
-            {NAV.map((n) => (
-              <NavLink
-                key={n.to}
-                to={n.to}
-                end={n.to === '/'}
-                className={({ isActive }) =>
-                  `rounded-lg px-3 py-1.5 text-sm whitespace-nowrap ${
-                    isActive ? 'bg-accent-soft font-semibold text-ink' : 'text-muted hover:bg-surface-2 hover:text-ink'
-                  }`
-                }
-              >
-                {n.label}
-              </NavLink>
-            ))}
-          </nav>
-          <button
-            onClick={toggle}
-            className="rounded-lg border border-line px-2.5 py-1.5 text-sm"
-            aria-label={theme === 'dark' ? 'Цайвар горим' : 'Бараан горим'}
-            title={theme === 'dark' ? 'Цайвар горим' : 'Бараан горим'}
-          >
-            {theme === 'dark' ? '☀' : '☾'}
-          </button>
+
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-screen flex-col border-r border-line bg-surface px-3 py-5 lg:flex">
+        <div className="px-1.5">
+          <Brand />
         </div>
+        <nav aria-label="Үндсэн цэс" className="mt-8 flex flex-col gap-0.5">
+          {NAV.map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.to === '/'} className={linkClass}>
+              <Icon name={n.icon} />
+              {n.label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="mt-auto space-y-1 border-t border-line pt-3">
+          <p className="flex items-center gap-2 px-2.5 py-1 text-xs text-muted">
+            <span className={`h-1.5 w-1.5 rounded-full ${isMock ? 'bg-warn' : 'bg-good'}`} aria-hidden="true" />
+            {isMock ? 'Туршилтын өгөгдөл' : 'Бодит өгөгдөл'}
+          </p>
+          <ThemeButton withLabel />
+        </div>
+      </aside>
+
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-10 border-b border-line bg-surface/95 backdrop-blur lg:hidden">
+        <div className="flex items-center justify-between px-4 pt-3">
+          <Brand />
+          <ThemeButton />
+        </div>
+        <nav aria-label="Үндсэн цэс" className="flex gap-1 overflow-x-auto px-3 py-2">
+          {NAV.map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.to === '/'} className={linkClass}>
+              {n.label}
+            </NavLink>
+          ))}
+        </nav>
       </header>
-      <main id="main" className="mx-auto max-w-7xl px-4 py-6">
-        <Suspense fallback={<PageSkeleton />}>
-          <Outlet />
-        </Suspense>
-      </main>
-      <footer className="mx-auto max-w-7xl px-4 pb-8 text-xs text-muted">
-        Тогтвортой хөгжлийн хичээлийн төсөл · НҮБ-ын ТХЗ 7, 12, 13, 4.7, 9.4
-      </footer>
+
+      <div className="min-w-0">
+        <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
+          <Suspense fallback={<PageSkeleton />}>
+            <Outlet />
+          </Suspense>
+        </main>
+        <footer className="mx-auto max-w-6xl px-4 pb-8 text-xs text-muted sm:px-8">
+          Тогтвортой хөгжлийн хичээлийн төсөл · НҮБ-ын ТХЗ 7, 12, 13, 4.7, 9.4
+        </footer>
+      </div>
     </div>
   );
 }

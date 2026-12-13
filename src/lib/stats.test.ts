@@ -24,7 +24,7 @@ describe('on mock data', () => {
   const to = toLocalIso(now);
 
   it('finds the injected anomaly days and only a few others', () => {
-    for (const b of ['b1', 'b2', 'b3']) {
+    for (const b of ['b7', 'b8']) {
       const daily = mockUsage({ from, to, granularity: 'day', buildingId: b });
       const found = detectAnomalies(totalsByDay(daily));
       expect(found.length).toBeGreaterThanOrEqual(1);

@@ -12,9 +12,9 @@ export function ReductionProgress({ actualPct, targetPct }: { actualPct: number;
   const increased = actualPct < 0;
   return (
     <div>
-      <div className="relative h-6 rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={targetPct} aria-valuenow={Math.max(0, actualPct)} aria-valuetext={`${fmtPct(actualPct)} / ${fmtPct(targetPct)}`}>
+      <div className="relative h-3 rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={targetPct} aria-valuenow={Math.max(0, actualPct)} aria-valuetext={`${fmtPct(actualPct)} / ${fmtPct(targetPct)}`}>
         <div className={`h-full rounded-full ${increased ? '' : 'bg-good'}`} style={{ width: `${width}%` }} />
-        <div className="absolute inset-y-[-4px] w-0.5 bg-ink" style={{ left: `${targetPos}%` }} aria-hidden="true" />
+        <div className="absolute -inset-y-1.5 w-0.5 rounded bg-ink" style={{ left: `${targetPos}%` }} aria-hidden="true" />
         <span
           className="absolute -top-6 -translate-x-1/2 text-xs whitespace-nowrap text-muted"
           style={{ left: `${targetPos}%` }}
@@ -22,16 +22,13 @@ export function ReductionProgress({ actualPct, targetPct }: { actualPct: number;
           зорилт {fmtPct(targetPct, 0)}
         </span>
       </div>
-      <p className="mt-2 text-sm">
+      <p className="mt-4 text-sm">
         {increased ? (
-          <span className="font-medium text-bad-ink">▲ Хэрэглээ {fmtPct(-actualPct)} өссөн — зорилтоос хол байна.</span>
+          <span className="text-bad-ink">Хэрэглээ {fmtPct(-actualPct)} өссөн байна. Зорилтоос хол байна.</span>
         ) : reached ? (
-          <span className="font-medium text-good-ink">✓ Зорилт биелсэн: {fmtPct(actualPct)} бууруулсан.</span>
+          <span className="text-good-ink">Зорилт биелсэн: {fmtPct(actualPct)} бууруулсан.</span>
         ) : (
-          <span>
-            <span className="font-medium text-good-ink">▼ {fmtPct(actualPct)} бууруулсан</span>{' '}
-            <span className="text-muted">— зорилтод хүрэхэд {fmtPct(targetPct - actualPct)} дутуу.</span>
-          </span>
+          <span className="text-muted">Зорилтод хүрэхэд {fmtPct(targetPct - actualPct)} дутуу байна.</span>
         )}
       </p>
     </div>

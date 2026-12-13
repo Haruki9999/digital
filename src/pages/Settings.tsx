@@ -1,17 +1,27 @@
 import { useState, type FormEvent } from 'react';
 import { isMock } from '../api/client';
 import { Card } from '../components/Card';
+import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
-import { CONFIG_FIELDS, DEFAULT_CONFIG, type AppConfig } from '../config';
+import { CONFIG_FIELDS, DEFAULT_CONFIG, type AppConfig, type ConfigField } from '../config';
 import { useSettings } from '../context/SettingsContext';
 import { fmtNum } from '../lib/format';
+
+type Draft = Record<keyof AppConfig, string>;
+
+const GROUPS: { title: string; keys: (keyof AppConfig)[] }[] = [
+  { title: 'Үнэ ба ялгарал', keys: ['tariffMntPerKwh', 'emissionFactorKgPerKwh', 'kgCo2PerTreePerYear'] },
+  { title: 'Хэмнэлтийн тооцоо', keys: ['idlePcWatts', 'workStartHour', 'nightsPerMonth'] },
+  { title: 'Зорилт', keys: ['reductionTargetPct'] },
+];
+
+const toDraft = (cfg: AppConfig) =>
+  Object.fromEntries(CONFIG_FIELDS.map((f) => [f.key, String(cfg[f.key])])) as Draft;
 
 export default function Settings() {
   const { config, update, reset, isDefault } = useSettings();
   // Local draft so the user can type freely; saved on submit.
-  const [draft, setDraft] = useState<Record<keyof AppConfig, string>>(
-    () => Object.fromEntries(CONFIG_FIELDS.map((f) => [f.key, String(config[f.key])])) as Record<keyof AppConfig, string>,
-  );
+  const [draft, setDraft] = useState<Draft>(() => toDraft(config));
   const [saved, setSaved] = useState(false);
 
   const errors = Object.fromEntries(
@@ -20,7 +30,7 @@ export default function Settings() {
       const bad = draft[f.key].trim() === '' || !Number.isFinite(v) || v < f.min || v > f.max;
       return [f.key, bad ? `${fmtNum(f.min)} – ${fmtNum(f.max)} хооронд тоо оруулна уу` : ''];
     }),
-  ) as Record<keyof AppConfig, string>;
+  ) as Draft;
   const hasErrors = Object.values(errors).some(Boolean);
 
   const onSubmit = (e: FormEvent) => {
@@ -32,90 +42,107 @@ export default function Settings() {
 
   const onReset = () => {
     reset();
-    setDraft(Object.fromEntries(CONFIG_FIELDS.map((f) => [f.key, String(DEFAULT_CONFIG[f.key])])) as Record<keyof AppConfig, string>);
+    setDraft(toDraft(DEFAULT_CONFIG));
     setSaved(false);
+  };
+
+  const field = (f: ConfigField) => {
+    const id = `cfg-${f.key}`;
+    const placeholder = f.placeholderNote && isDefault(f.key);
+    return (
+      <div key={f.key} className="min-w-0">
+        <label htmlFor={id} className="text-sm font-medium">
+          {f.label}
+        </label>
+        <div
+          className={`mt-1.5 flex items-center rounded-lg border bg-surface focus-within:border-accent ${
+            errors[f.key] ? 'border-bad' : 'border-line'
+          }`}
+        >
+          <input
+            id={id}
+            type="number"
+            inputMode="decimal"
+            step={f.step}
+            min={f.min}
+            max={f.max}
+            value={draft[f.key]}
+            onChange={(e) => {
+              setDraft((d) => ({ ...d, [f.key]: e.target.value }));
+              setSaved(false);
+            }}
+            aria-invalid={!!errors[f.key]}
+            aria-describedby={`${id}-help`}
+            className="tabular w-full min-w-0 bg-transparent px-3 py-2 outline-none"
+          />
+          <span className="pr-3 text-sm whitespace-nowrap text-muted">{f.unit}</span>
+        </div>
+        <p id={`${id}-help`} className={`mt-1.5 text-xs ${errors[f.key] ? 'text-bad-ink' : 'text-muted'}`}>
+          {errors[f.key] ||
+            (placeholder ? (
+              <span className="inline-flex items-center gap-1 text-warn-ink">
+                <Icon name="alert" size={13} /> Түр утга: {f.placeholderNote}
+              </span>
+            ) : (
+              f.help
+            ))}
+        </p>
+      </div>
+    );
   };
 
   return (
     <>
-      <PageHeader
-        title="Тохиргоо"
-        intro="Тооцоонд ашиглах утгууд. Энэ хөтөч дээр хадгалагдана (localStorage)."
-      />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <form onSubmit={onSubmit} noValidate className="space-y-4">
-            {CONFIG_FIELDS.map((f) => {
-              const id = `cfg-${f.key}`;
-              const showPlaceholder = f.placeholderNote && isDefault(f.key);
-              return (
-                <div key={f.key}>
-                  <label htmlFor={id} className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                    {f.label}
-                    {showPlaceholder && (
-                      <span className="rounded bg-warn-soft px-1.5 py-0.5 text-xs font-normal text-warn-ink">
-                        ⚠ түр утга — {f.placeholderNote}
-                      </span>
-                    )}
-                  </label>
-                  <div className="mt-1 flex items-center gap-2">
-                    <input
-                      id={id}
-                      type="number"
-                      inputMode="decimal"
-                      step={f.step}
-                      min={f.min}
-                      max={f.max}
-                      value={draft[f.key]}
-                      onChange={(e) => {
-                        setDraft((d) => ({ ...d, [f.key]: e.target.value }));
-                        setSaved(false);
-                      }}
-                      aria-invalid={!!errors[f.key]}
-                      aria-describedby={`${id}-help`}
-                      className={`tabular w-40 rounded-lg border bg-surface px-2 py-2 ${errors[f.key] ? 'border-bad' : 'border-line'}`}
-                    />
-                    <span className="text-sm text-muted">{f.unit}</span>
-                  </div>
-                  <p id={`${id}-help`} className={`mt-1 text-xs ${errors[f.key] ? 'text-bad-ink' : 'text-muted'}`}>
-                    {errors[f.key] || f.help}
-                  </p>
+      <PageHeader title="Тохиргоо" intro="Тооцоонд ашиглах утгууд. Энэ хөтөч дээр хадгалагдана." />
+      <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+        <Card>
+          <form onSubmit={onSubmit} noValidate>
+            {GROUPS.map((g, i) => (
+              <fieldset key={g.title} className={i > 0 ? 'mt-6 border-t border-line pt-6' : ''}>
+                <legend className="mb-4 text-xs font-medium tracking-wide text-muted uppercase">{g.title}</legend>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  {g.keys.map((k) => field(CONFIG_FIELDS.find((f) => f.key === k)!))}
                 </div>
-              );
-            })}
-            <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+              </fieldset>
+            ))}
+            <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-6">
               <button
                 type="submit"
                 disabled={hasErrors}
-                className="rounded-lg bg-good px-4 py-2 font-medium text-white disabled:opacity-50"
+                className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-surface disabled:opacity-50"
               >
                 Хадгалах
               </button>
-              <button type="button" onClick={onReset} className="rounded-lg border border-line px-4 py-2">
+              <button
+                type="button"
+                onClick={onReset}
+                className="rounded-lg px-4 py-2 text-sm text-muted hover:bg-surface-2 hover:text-ink"
+              >
                 Анхны утга руу буцаах
               </button>
               {saved && (
-                <span className="text-sm text-good-ink" role="status">
-                  ✓ Хадгалагдлаа
+                <span className="inline-flex items-center gap-1 text-sm text-good-ink" role="status">
+                  <Icon name="check" size={16} /> Хадгалагдлаа
                 </span>
               )}
             </div>
           </form>
         </Card>
 
-        <Card title="Өгөгдлийн эх сурвалж">
-          <p className="text-sm">
-            {isMock ? (
-              <>
-                Одоо <strong>туршилтын (mock) өгөгдөл</strong> ашиглаж байна. Бодит серверт холбохдоо төслийн үндсэн хавтаст{' '}
-                <code className="rounded bg-surface-2 px-1">.env</code> файл үүсгээд{' '}
-                <code className="rounded bg-surface-2 px-1">VITE_API_URL=https://…</code> гэж бичиж, дахин build хийнэ.
-              </>
-            ) : (
-              <>Бодит API-тай холбогдсон.</>
-            )}
+        <Card title="Өгөгдлийн эх сурвалж" className="self-start">
+          <p className="flex items-center gap-2 text-sm">
+            <span className={`h-2 w-2 rounded-full ${isMock ? 'bg-warn' : 'bg-good'}`} aria-hidden="true" />
+            {isMock ? 'Туршилтын (mock) өгөгдөл' : 'Бодит API'}
           </p>
-          <p className="mt-2 text-sm text-muted">API-ийн тодорхойлолт: төслийн API.md файл.</p>
+          {isMock && (
+            <p className="mt-3 text-sm text-muted">
+              Бодит серверт холбохдоо төслийн үндсэн хавтаст <code className="text-ink">.env</code> файл үүсгээд{' '}
+              <code className="text-ink">VITE_API_URL=https://…</code> гэж бичиж, дахин эхлүүлнэ.
+            </p>
+          )}
+          <p className="mt-3 text-sm text-muted">
+            API-ийн тодорхойлолт: <code className="text-ink">API.md</code>
+          </p>
         </Card>
       </div>
     </>

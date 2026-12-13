@@ -1,8 +1,11 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Card } from '../components/Card';
+import { shortName } from '../components/DataToolbar';
+import { Segmented } from '../components/Segmented';
 import { PageHeader } from '../components/PageHeader';
 import { Skeleton } from '../components/Skeleton';
 import { ErrorState } from '../components/ErrorState';
+import { TreeGlyph } from '../components/Icon';
 import { useDataVersion } from '../context/DataContext';
 import { useSettings } from '../context/SettingsContext';
 import { useBuildings } from '../hooks/useData';
@@ -10,14 +13,14 @@ import { offHoursPerNight, savedCo2, savedKwh, savedMnt, treeEquivalent } from '
 import { fmtCo2, fmtHour, fmtKwh, fmtMnt, fmtNum } from '../lib/format';
 
 const TIPS = [
-  { icon: '🖥', text: 'Хичээл дууссаны дараа компьютерыг бүрэн унтраах — «унтах» горим ч бага зэрэг цахилгаан зарцуулдаг.' },
-  { icon: '⏻', text: 'Дэлгэцийг 5–10 минут идэвхгүй болоход унтардаг, компьютерыг 20–30 минутад унтах горимд ордог болгох.' },
-  { icon: '🔌', text: 'Проектор, принтер, чанга яригчийг сүүлчийн хичээлийн дараа залгуураас салгах эсвэл унтраалгатай салаалагч ашиглах.' },
-  { icon: '💡', text: 'Хоосон анги, коридорын гэрлийг унтраах; хөдөлгөөн мэдрэгчтэй гэрэлтүүлэг суурилуулах.' },
-  { icon: '🪟', text: 'Өдрийн гэрлийг ашиглах — хөшгийг нээж, ширээг цонхны ойролцоо байрлуулах.' },
-  { icon: '🌡', text: 'Цахилгаан халаагуурыг хаалттай өрөөнд, зөвхөн хэрэгтэй үед ашиглах.' },
-  { icon: '♻', text: 'Хуучин тоног төхөөрөмжийг эрчим хүчний хэмнэлттэй (Energy Star г.м.) загвараар солих.' },
-  { icon: '📣', text: 'Оюутан, багш нарт энэ самбарыг үзүүлж, «Сүүлд гарсан хүн унтраана» зарчмыг түгээх.' },
+  'Хичээл дууссаны дараа компьютерыг бүрэн унтраах. «Унтах» горим ч бага зэрэг цахилгаан зарцуулдаг.',
+  'Дэлгэцийг 5–10 минут идэвхгүй болоход унтардаг, компьютерыг 20–30 минутад унтах горимд ордог болгох.',
+  'Проектор, принтер, чанга яригчийг сүүлчийн хичээлийн дараа унтраалгатай салаалагчаар салгах.',
+  'Хоосон анги, коридорын гэрлийг унтраах; хөдөлгөөн мэдрэгчтэй гэрэлтүүлэг суурилуулах.',
+  'Өдрийн гэрлийг ашиглах: хөшгийг нээж, ширээг цонхны ойролцоо байрлуулах.',
+  'Цахилгаан халаагуурыг хаалттай өрөөнд, зөвхөн хэрэгтэй үед ашиглах.',
+  'Хуучин тоног төхөөрөмжийг эрчим хүчний хэмнэлттэй загвараар солих.',
+  'Оюутан, багш нарт энэ самбарыг үзүүлж, «Сүүлд гарсан хүн унтраана» зарчмыг түгээх.',
 ];
 
 export default function Savings() {
@@ -28,7 +31,7 @@ export default function Savings() {
   const [shutdown, setShutdown] = useState(18);
   const [pcCount, setPcCount] = useState<number | ''>('');
   const [nights, setNights] = useState(config.nightsPerMonth);
-  const ids = { b: useId(), s: useId(), p: useId(), n: useId() };
+  const ids = { s: useId(), p: useId(), n: useId() };
 
   // Prefill the PC count from building data whenever the building changes.
   useEffect(() => {
@@ -59,25 +62,19 @@ export default function Savings() {
             <Card title="Тооцоолуур" className="lg:col-span-2">
               <div className="space-y-5">
                 <div>
-                  <label htmlFor={ids.b} className="mb-1 block text-sm text-muted">
-                    Барилга
-                  </label>
+                  <p className="mb-2 text-sm text-muted">Барилга</p>
                   {buildings.data ? (
-                    <select
-                      id={ids.b}
+                    <Segmented
+                      label="Барилга"
                       value={buildingId}
-                      onChange={(e) => setBuildingId(e.target.value)}
-                      className="w-full rounded-lg border border-line bg-surface px-2 py-2"
-                    >
-                      <option value="">Бүх барилга</option>
-                      {buildings.data.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name} ({b.computerCount} компьютер)
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setBuildingId}
+                      options={[
+                        { value: '', label: 'Бүгд' },
+                        ...buildings.data.map((b) => ({ value: b.id, label: shortName(b.name) })),
+                      ]}
+                    />
                   ) : (
-                    <Skeleton className="h-10" />
+                    <Skeleton className="h-9 w-56" />
                   )}
                 </div>
 
@@ -94,7 +91,7 @@ export default function Savings() {
                     step={0.5}
                     value={shutdown}
                     onChange={(e) => setShutdown(Number(e.target.value))}
-                    className="w-full accent-[var(--good)]"
+                    className="w-full"
                     aria-valuetext={fmtHour(shutdown)}
                   />
                   <div className="tabular flex justify-between text-xs text-muted" aria-hidden="true">
@@ -140,7 +137,7 @@ export default function Savings() {
                   </div>
                 </div>
 
-                <p className="rounded-lg bg-surface-2 p-3 font-mono text-xs leading-relaxed text-muted">
+                <p className="border-t border-line pt-4 font-mono text-xs leading-relaxed text-muted">
                   кВт·ц = {fmtNum(pcs)} × {fmtNum(config.idlePcWatts)} Вт × {fmtNum(offH, 1)} ц × {nights} ÷ 1000
                   <br />₮ = кВт·ц × {fmtNum(config.tariffMntPerKwh, 2)}
                   <br />
@@ -150,21 +147,21 @@ export default function Savings() {
             </Card>
 
             <div className="space-y-4 lg:col-span-3">
-              <section className="rounded-xl border-2 border-good bg-good-soft p-5" aria-live="polite">
-                <p className="text-lg leading-relaxed">
-                  Хэрэв компьютеруудыг <strong>{fmtHour(shutdown)}</strong>-аас унтраавал сард{' '}
-                  <strong>{fmtKwh(kwh)}</strong>, <strong>{fmtMnt(mnt)}</strong>, <strong>{fmtCo2(co2)}</strong>{' '}
-                  хэмнэнэ.
+              <section className="rounded-xl border border-line bg-surface p-5 sm:p-6" aria-live="polite">
+                <p className="text-xs font-medium tracking-wide text-good-ink uppercase">Үр дүн</p>
+                <p className="mt-2 text-xl leading-snug sm:text-2xl">
+                  Хэрэв компьютеруудыг <Hl>{fmtHour(shutdown)}</Hl>-аас унтраавал сард <Hl>{fmtKwh(kwh)}</Hl>,{' '}
+                  <Hl>{fmtMnt(mnt)}</Hl>, <Hl>{fmtCo2(co2)}</Hl> хэмнэнэ.
                 </p>
               </section>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <Stat label="Эрчим хүч / сар" value={fmtKwh(kwh)} year={fmtKwh(kwh * 12)} />
-                <Stat label="Мөнгө / сар" value={fmtMnt(mnt)} year={fmtMnt(mnt * 12)} />
-                <Stat label="CO₂ / сар" value={fmtCo2(co2)} year={fmtCo2(co2 * 12)} />
+                <Stat label="Эрчим хүч, сард" value={fmtKwh(kwh)} year={fmtKwh(kwh * 12)} />
+                <Stat label="Мөнгө, сард" value={fmtMnt(mnt)} year={fmtMnt(mnt * 12)} />
+                <Stat label="CO₂, сард" value={fmtCo2(co2)} year={fmtCo2(co2 * 12)} />
               </div>
 
-              <Card title="Энэ нь юутай тэнцэх вэ?">
+              <Card title="Энэ нь юутай тэнцэх вэ?" subtitle="Жилийн CO₂ хэмнэлтийг модны шингээлтээр илэрхийлэв">
                 <TreeInfographic trees={trees} />
                 <p className="mt-3 text-xs text-muted">
                   Жилийн CO₂ хэмнэлт ({fmtCo2(co2 * 12)}) ÷ нэг модны жилд шингээх CO₂ (
@@ -176,16 +173,14 @@ export default function Savings() {
           </div>
 
           <Card title="Эрчим хүч хэмнэх зөвлөмж">
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {TIPS.map((t) => (
-                <li key={t.text} className="flex gap-3 rounded-lg bg-surface-2 p-3 text-sm">
-                  <span className="text-xl" aria-hidden="true">
-                    {t.icon}
-                  </span>
-                  <span>{t.text}</span>
+            <ol className="grid gap-x-10 sm:grid-cols-2">
+              {TIPS.map((t, i) => (
+                <li key={t} className="flex gap-4 border-t border-line py-3.5 text-sm">
+                  <span className="figure w-6 shrink-0 font-medium text-muted">{String(i + 1).padStart(2, '0')}</span>
+                  <span>{t}</span>
                 </li>
               ))}
-            </ul>
+            </ol>
           </Card>
         </div>
       )}
@@ -193,33 +188,40 @@ export default function Savings() {
   );
 }
 
+function Hl({ children }: { children: ReactNode }) {
+  return <strong className="figure font-semibold text-good-ink">{children}</strong>;
+}
+
 function Stat({ label, value, year }: { label: string; value: string; year: string }) {
   return (
-    <div className="rounded-xl border border-line bg-surface p-4">
+    <div className="min-w-0 rounded-xl border border-line bg-surface p-5">
       <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 text-xl font-semibold text-good-ink">▼ {value}</p>
-      <p className="mt-1 text-sm text-muted">жилд ≈ {year}</p>
+      <p className="figure mt-2 text-xl font-semibold">{value}</p>
+      <p className="mt-1 text-sm text-muted">
+        жилд ≈ <span className="tabular">{year}</span>
+      </p>
     </div>
   );
 }
 
+/** Unit chart: each glyph = `per` trees, at most 40 glyphs. */
 function TreeInfographic({ trees }: { trees: number }) {
-  const MAX_ICONS = 30;
   const n = Math.round(trees);
-  const shown = Math.min(n, MAX_ICONS);
+  const per = n <= 40 ? 1 : Math.pow(10, Math.ceil(Math.log10(n / 40)));
+  const glyphs = Math.ceil(n / per);
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      <div className="text-center">
-        <p className="text-4xl font-bold text-good-ink">{fmtNum(trees, trees < 10 ? 1 : 0)}</p>
-        <p className="text-sm text-muted">модны жилийн шингээлт</p>
+    <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
+      <div>
+        <p className="figure text-5xl font-semibold text-good-ink">{fmtNum(trees, trees < 10 ? 1 : 0)}</p>
+        <p className="mt-1 text-sm text-muted">модны жилийн шингээлттэй тэнцэнэ</p>
       </div>
-      <div className="flex max-w-md flex-wrap gap-1 text-2xl" role="img" aria-label={`${n} мод`}>
-        {Array.from({ length: shown }, (_, i) => (
-          <span key={i} aria-hidden="true">
-            🌳
-          </span>
-        ))}
-        {n > MAX_ICONS && <span className="self-center text-base text-muted">+{fmtNum(n - MAX_ICONS)}</span>}
+      <div className="min-w-0 flex-1">
+        <div className="flex max-w-sm flex-wrap gap-1 text-good" role="img" aria-label={`${fmtNum(n)} мод`}>
+          {Array.from({ length: glyphs }, (_, i) => (
+            <TreeGlyph key={i} size={18} />
+          ))}
+        </div>
+        {per > 1 && <p className="mt-2 text-xs text-muted">1 дүрс = {fmtNum(per)} мод</p>}
       </div>
     </div>
   );

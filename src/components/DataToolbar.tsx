@@ -1,7 +1,9 @@
-import { lastFetchedAt, isMock } from '../api/client';
+import { lastFetchedAt } from '../api/client';
 import { useDataVersion } from '../context/DataContext';
 import { useBuildings } from '../hooks/useData';
 import { fmtDateTime } from '../lib/format';
+import { Icon } from './Icon';
+import { Segmented } from './Segmented';
 
 /** Building filter + "last updated" + refresh. Filter state is shared across pages. */
 export function DataToolbar({ showFilter = true }: { showFilter?: boolean }) {
@@ -10,35 +12,31 @@ export function DataToolbar({ showFilter = true }: { showFilter?: boolean }) {
   const at = lastFetchedAt();
 
   return (
-    <div className="flex flex-wrap items-center gap-3 text-sm">
-      {showFilter && (
-        <label className="flex items-center gap-2">
-          <span className="text-muted">Барилга:</span>
-          <select
-            value={buildingId}
-            onChange={(e) => setBuildingId(e.target.value)}
-            className="rounded-lg border border-line bg-surface px-2 py-1.5"
-          >
-            <option value="">Бүх барилга</option>
-            {buildings?.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        </label>
+    <div className="flex flex-wrap items-center gap-3">
+      {showFilter && buildings && (
+        <Segmented
+          label="Барилга"
+          value={buildingId}
+          onChange={setBuildingId}
+          options={[{ value: '', label: 'Бүгд' }, ...buildings.map((b) => ({ value: b.id, label: shortName(b.name) }))]}
+        />
       )}
-      <span className="text-muted">
-        Сүүлд шинэчилсэн: <span className="tabular text-ink">{at ? fmtDateTime(at) : '—'}</span>
-        {isMock && <span className="ml-2 rounded bg-warn-soft px-1.5 py-0.5 text-xs text-warn-ink">туршилтын өгөгдөл</span>}
+      <span className="flex items-center gap-1 text-xs text-muted">
+        <span>
+          Сүүлд шинэчилсэн <span className="tabular text-ink">{at ? fmtDateTime(at) : '—'}</span>
+        </span>
+        <button
+          onClick={refresh}
+          className="rounded-md p-1.5 hover:bg-surface-2 hover:text-ink"
+          aria-label="Өгөгдлийг дахин татах"
+          title="Өгөгдлийг дахин татах"
+        >
+          <Icon name="refresh" size={15} />
+        </button>
       </span>
-      <button
-        onClick={refresh}
-        className="rounded-lg border border-line bg-surface px-2.5 py-1.5 hover:bg-surface-2"
-        title="Өгөгдлийг серверээс дахин татах"
-      >
-        ↻ Шинэчлэх
-      </button>
     </div>
   );
 }
+
+/** "Хичээлийн 7-р байр" → "7-р байр" for compact controls. */
+export const shortName = (name: string) => name.replace(/^Хичээлийн\s+/, '');
