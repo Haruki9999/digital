@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { shortName } from '../components/DataToolbar';
+import { IconTile, type IconName, type IconTone } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { Segmented } from '../components/Segmented';
 import { Tabs, type TabDef } from '../components/Tabs';
@@ -57,6 +58,7 @@ export default function DigitalTwin() {
   return (
     <>
       <PageHeader
+        icon="building"
         title="Хяналт ба удирдлага"
         intro="Дижитал ихэр: өрөө бүрийн тоног төхөөрөмж, гэрлийн мэдрэгчийн бодит өгөгдөл, компьютер унтраах/асаах."
       >
@@ -72,9 +74,10 @@ export default function DigitalTwin() {
       </PageHeader>
 
       {/* Always-visible summary strip */}
-      <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line lg:grid-cols-4">
-        <Stat label="Нийт чадал" value={`${fmtNum(totals.powerKw, 1)} кВт`} sub={`${totals.rooms} өрөө · ${fmtNum(totals.pcs)} компьютер`} />
+      <div className="card mb-6 grid grid-cols-2 gap-px overflow-hidden bg-line! lg:grid-cols-4">
+        <Stat icon="gauge" label="Нийт чадал" value={`${fmtNum(totals.powerKw, 1)} кВт`} sub={`${totals.rooms} өрөө · ${fmtNum(totals.pcs)} компьютер`} />
         <Stat
+          icon="bolt"
           label="Сарын хэрэглээ"
           value={fmtKwh(totals.monthlyKwh)}
           sub={`${fmtMnt(savedMnt(totals.monthlyKwh, config.tariffMntPerKwh))} · ${fmtNum(
@@ -83,6 +86,8 @@ export default function DigitalTwin() {
           )} т CO₂`}
         />
         <Stat
+          icon="bulb"
+          tone="warn"
           label="Мэдрэгч"
           value={
             !feed.enabled
@@ -99,6 +104,8 @@ export default function DigitalTwin() {
           onClick={() => setTab('sensors')}
         />
         <Stat
+          icon="power"
+          tone={hasControlApi ? 'good' : 'neutral'}
           label="Компьютерын удирдлага"
           value={hasControlApi ? 'Холбогдсон' : 'Скрипт холбогдоогүй'}
           sub="унтраах / асаах"
@@ -117,10 +124,27 @@ export default function DigitalTwin() {
   );
 }
 
-function Stat({ label, value, sub, onClick }: { label: string; value: string; sub?: string; onClick?: () => void }) {
+function Stat({
+  icon,
+  tone = 'accent',
+  label,
+  value,
+  sub,
+  onClick,
+}: {
+  icon: IconName;
+  tone?: IconTone;
+  label: string;
+  value: string;
+  sub?: string;
+  onClick?: () => void;
+}) {
   const body = (
     <>
-      <span className="block text-sm text-muted">{label}</span>
+      <span className="flex items-center justify-between gap-2">
+        <span className="text-sm text-muted">{label}</span>
+        <IconTile name={icon} tone={tone} size="sm" />
+      </span>
       <span className="figure mt-1.5 block text-xl font-semibold">{value}</span>
       {sub && <span className="mt-1 block text-xs text-muted">{sub}</span>}
     </>

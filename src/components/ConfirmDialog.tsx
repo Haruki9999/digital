@@ -37,7 +37,7 @@ export function ConfirmDialog({
       ref={ref}
       onClose={onClose}
       aria-labelledby="confirm-title"
-      className="m-auto w-[min(92vw,440px)] rounded-xl border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-black/40"
+      className="m-auto w-[min(92vw,440px)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-black/40"
     >
       <div className="p-6">
         <h2 id="confirm-title" className="text-lg font-semibold">

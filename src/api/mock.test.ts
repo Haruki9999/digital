@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { calibrateBase, hourOccupancy, mockBuildings, mockUsage } from './mock';
+import { mockBuildings, mockUsage } from './mock';
+import { calibrateBase, hourOccupancy } from '../lib/simulation';
 import { addMonths, startOfMonth, toLocalIso } from '../lib/time';
 import { sumRooms, twin } from '../lib/twin';
 
@@ -37,5 +38,14 @@ describe('simulation built on the digital twin', () => {
       recs.filter((r) => new Date(r.timestamp).getHours() === h).reduce((s, r) => s + r.kwh, 0);
     expect(byHour(3)).toBeGreaterThan(0);
     expect(byHour(10)).toBeGreaterThan(byHour(3) * 1.3);
+  });
+
+  it('a teaching week averages exactly the twin daily kWh (no invented noise or trend)', () => {
+    // Monday 2026-11-23 – a normal teaching week in the 18-month window
+    const mon = new Date(2026, 10, 23);
+    const recs = mockUsage({ from: toLocalIso(mon), to: toLocalIso(new Date(2026, 10, 30)), granularity: 'day' });
+    if (recs.length === 0) return; // outside the simulated window
+    const perDay = recs.reduce((s, r) => s + r.kwh, 0) / 7;
+    expect(perDay).toBeCloseTo(sumRooms(twin.rooms).dailyKwh, -1);
   });
 });

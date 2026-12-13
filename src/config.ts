@@ -6,6 +6,7 @@
 // (simulation/num_building_8_power_consumption.ipynb), so the dashboard and the
 // notebook give the same numbers.
 
+import { AVG_ROOM_LIGHT_WATTS, NIGHT_PC_WATTS } from './lib/simulation';
 import { twin } from './lib/twin';
 
 export interface AppConfig {
@@ -34,13 +35,14 @@ export const DEFAULT_CONFIG: AppConfig = {
   tariffMntPerKwh: twin.meta.tariffMntPerKwh,
   // From the digital twin notebook (0.824 kg CO₂e/kWh). Cite the source in the report.
   emissionFactorKgPerKwh: twin.meta.co2FactorKgPerKwh,
-  idlePcWatts: 60,
+  // From the simulation: twin PC power (345 W) × share of equipment left on at night.
+  idlePcWatts: NIGHT_PC_WATTS,
   reductionTargetPct: 10,
   workStartHour: 8,
   workEndHour: 18,
-  // PLACEHOLDER – тохируулах шаардлагатай: sum of the lamps one sensor watches
-  // (e.g. 8 LED tubes × 18 W ≈ 144 W). Count the lamps in the room.
-  lightWattsPerSensor: 144,
+  // From the twin: average light power of a room (lights × 15 W). Only used for
+  // sensor rooms whose light count is missing in the equipment CSV (e.g. 8-201).
+  lightWattsPerSensor: AVG_ROOM_LIGHT_WATTS,
   nightsPerMonth: 30,
   // PLACEHOLDER – эх сурвалж иш татах: commonly quoted ≈ 22 kg CO₂ per mature tree per year;
   // the value used in the report must be cited.
@@ -80,12 +82,12 @@ export const CONFIG_FIELDS: ConfigField[] = [
   },
   {
     key: 'idlePcWatts',
-    label: 'Сул зогсож буй компьютерын чадал',
+    label: 'Шөнө асаалттай компьютерын дундаж чадал',
     unit: 'Вт',
     min: 0,
     max: 500,
     step: 1,
-    help: 'Асаалттай боловч ашиглагдаагүй үеийн дундаж чадал.',
+    help: 'Симуляцаас: компьютерын чадал (345 Вт) × шөнө асаалттай үлддэг хувь.',
   },
   {
     key: 'reductionTargetPct',
@@ -116,13 +118,12 @@ export const CONFIG_FIELDS: ConfigField[] = [
   },
   {
     key: 'lightWattsPerSensor',
-    label: 'Мэдрэгчийн гэрлийн чадал (нөөц утга)',
+    label: 'Өрөөний гэрлийн дундаж чадал',
     unit: 'Вт',
     min: 0,
     max: 5000,
     step: 1,
-    placeholderNote: 'тохируулах шаардлагатай',
-    help: 'Дижитал ихэрт гэрлийн тоо нь бүртгэгдээгүй өрөөнд ашиглана (жишээ нь 8-201).',
+    help: 'Дижитал ихрээс. Гэрлийн тоо нь бүртгэгдээгүй мэдрэгчтэй өрөөнд ашиглана (8-201).',
   },
   {
     key: 'nightsPerMonth',

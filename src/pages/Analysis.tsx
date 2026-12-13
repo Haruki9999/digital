@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { Card } from '../components/Card';
 import { DataToolbar } from '../components/DataToolbar';
+import { shortName } from '../components/DataToolbar';
 import { ErrorState } from '../components/ErrorState';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
@@ -57,7 +58,7 @@ export default function Analysis() {
     });
     const pcs = new Map(buildings.data.map((b) => [b.id, b.computerCount]));
     const buildingRows: BarRow[] = totalsByBuilding(last30).map((t) => ({
-      label: nameOf(t.key),
+      label: shortName(nameOf(t.key)),
       kwh: t.kwh,
       note: pcs.get(t.key) ? `${fmtNum(t.kwh / pcs.get(t.key)!, 1)} кВт·ц` : undefined,
       highlight: t.key === buildingId,
@@ -91,6 +92,7 @@ export default function Analysis() {
   return (
     <>
       <PageHeader
+        icon="analysis"
         title="Хэрэглээний шинжилгээ"
         intro="Хэзээ, хаана, хэр их эрчим хүч зарцуулж байгаа: цаг×гараг, суурь ачаалал, барилга, давхар, хэвийн бус өдрүүд."
       >
@@ -102,8 +104,9 @@ export default function Analysis() {
       ) : !hourModel && !dayModel ? (
         <PageSkeleton />
       ) : (
-        <div className="space-y-4">
+        <div className={`space-y-4 transition-opacity ${hourly.loading || daily.loading ? 'opacity-60' : ''}`}>
           <Card
+            icon="grid"
             title="Цаг × гарагаар дундаж хэрэглээ"
             subtitle={`Сүүлийн ${HEATMAP_WEEKS} долоо хоног, 1 цагт ногдох кВт·ц. Шөнө болон амралтын өдөр ч хэрэглээ тэг болдоггүй.`}
           >
@@ -115,7 +118,7 @@ export default function Analysis() {
                     Ажлын өдрийн шөнө (01–05 цаг) хэрэглээ ажлын цагийн хэрэглээний ийм хувьтай тэнцэж байна. Хүнгүй
                     байранд компьютер, гэрэл асаалттай үлддэг.
                   </Insight>
-                  <Insight figure={fmtKwh(hourModel.sundayAvg, 1)}>
+                  <Insight figure={`${fmtKwh(hourModel.sundayAvg, 1)}/цаг`}>
                     {WEEKDAYS_MN[6]} гарагт цаг тутамд дунджаар зарцуулдаг. Хичээлгүй өдөр ч суурь ачаалал зогсдоггүй.
                   </Insight>
                 </div>
@@ -126,11 +129,11 @@ export default function Analysis() {
           </Card>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Card title="Суурь ба оргил ачаалал" subtitle={`Сүүлийн ${HEATMAP_WEEKS} долоо хоног`}>
+            <Card icon="gauge" iconTone="warn" title="Суурь ба оргил ачаалал" subtitle={`Сүүлийн ${HEATMAP_WEEKS} долоо хоног`}>
               {hourModel ? <LoadCard {...hourModel.profile} /> : <Skeleton className="h-40" />}
             </Card>
 
-            <Card title="Барилгуудын харьцуулалт" subtitle="Сүүлийн 30 хоногийн нийт хэрэглээ">
+            <Card icon="building" title="Барилгуудын харьцуулалт" subtitle="Сүүлийн 30 хоногийн нийт хэрэглээ, кВт·ц">
               {dayModel ? (
                 <HBarChart data={dayModel.buildingRows} ariaLabel="Барилга тус бүрийн 30 хоногийн хэрэглээ" />
               ) : (
@@ -141,14 +144,17 @@ export default function Analysis() {
 
           {dayModel && dayModel.floorRows.length > 0 && (
             <Card
+              icon="layers"
               title="Давхраар"
-              subtitle={`${buildingId ? nameOf(buildingId) : 'Бүх барилга'} · сүүлийн 30 хоног`}
+              subtitle={`${buildingId ? nameOf(buildingId) : 'Бүх барилга'} · сүүлийн 30 хоногийн нийт хэрэглээ, кВт·ц`}
             >
-              <HBarChart data={dayModel.floorRows} ariaLabel="Давхар тус бүрийн 30 хоногийн хэрэглээ" labelWidth={buildingId ? 100 : 170} />
+              <HBarChart data={dayModel.floorRows} ariaLabel="Давхар тус бүрийн 30 хоногийн хэрэглээ" labelWidth={buildingId ? 100 : 190} />
             </Card>
           )}
 
           <Card
+            icon="alert"
+            iconTone="bad"
             title="Хэвийн бус өдрүүд"
             subtitle="Хэрэглээ нь ойролцоох ижил төрлийн өдрүүдийн дундаж + 2σ-с давсан өдрүүд (барилга тус бүрээр)"
           >
@@ -199,7 +205,7 @@ export default function Analysis() {
 function Insight({ figure, children }: { figure: string; children: ReactNode }) {
   return (
     <div className="flex gap-4">
-      <p className="figure w-32 shrink-0 text-2xl font-semibold whitespace-nowrap text-warn-ink">{figure}</p>
+      <p className="figure min-w-24 shrink-0 text-2xl font-semibold whitespace-nowrap text-warn-ink">{figure}</p>
       <p className="text-sm text-muted">{children}</p>
     </div>
   );
@@ -220,9 +226,9 @@ function LoadCard({ baseKw, peakKw, baseShare, offHoursShare }: { baseKw: number
         </div>
       </div>
       <div>
-        <div className="flex h-2.5 gap-0.5" aria-hidden="true">
-          <div className="rounded-l-full bg-warn" style={{ width: `${ratio * 100}%` }} />
-          <div className="flex-1 rounded-r-full bg-accent" />
+        {/* Meter: fill = base load, track = a lighter step of the same hue */}
+        <div className="h-2 rounded-full bg-warn-soft" aria-hidden="true">
+          <div className="h-full rounded-full bg-warn" style={{ width: `${ratio * 100}%` }} />
         </div>
         <p className="mt-1 text-sm text-muted">
           Суурь ачаалал оргилын <strong className="text-ink">{fmtPct(ratio * 100, 0)}</strong>

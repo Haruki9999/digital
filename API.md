@@ -2,7 +2,7 @@
 
 The dashboard calls two read-only JSON endpoints. Set `VITE_API_URL` (e.g.
 `https://energy.example.edu`) and the frontend will request
-`${VITE_API_URL}/api/...`. When `VITE_API_URL` is empty the built-in mock data is used.
+`${VITE_API_URL}/api/...`. When `VITE_API_URL` is empty the dashboard uses the digital twin simulation (`src/api/mock.ts`).
 
 All responses: `Content-Type: application/json`, UTF-8. CORS must allow the
 dashboard's origin (GET only).

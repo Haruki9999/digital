@@ -3,6 +3,7 @@ import { Card } from '../components/Card';
 import { DataToolbar } from '../components/DataToolbar';
 import { Delta } from '../components/Delta';
 import { ErrorState } from '../components/ErrorState';
+import { Icon, IconTile } from '../components/Icon';
 import { KpiCard } from '../components/KpiCard';
 import { PageHeader } from '../components/PageHeader';
 import { SdgSection } from '../components/SdgSection';
@@ -81,6 +82,7 @@ export default function Overview() {
   return (
     <>
       <PageHeader
+        icon="overview"
         title="Хэрэглээний тойм"
         intro="7, 8-р байрны сарын хэрэглээ, зардал, CO₂, ирэх сарын таамаг. Дижитал ихрийн загвар дээр суурилсан симуляц."
       >
@@ -92,11 +94,14 @@ export default function Overview() {
       ) : !model ? (
         <PageSkeleton />
       ) : (
-        <div className="space-y-4">
+        <div className={`space-y-4 transition-opacity ${daily.loading ? 'opacity-60' : ''}`}>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {/* Hero: this month */}
-            <section className="min-w-0 rounded-xl border border-line bg-surface p-5 sm:col-span-2 sm:p-6">
-              <p className="text-sm text-muted">Энэ сар · {model.dom > 1 ? `1–${model.dom}` : '1'}-ний өдөр</p>
+            <section className="card min-w-0 p-5 sm:col-span-2 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm text-muted">Энэ сар · {model.dom > 1 ? `1–${model.dom}` : '1'}-ний өдөр</p>
+                <IconTile name="bolt" />
+              </div>
               <p className="figure mt-2 flex flex-wrap items-baseline gap-x-2">
                 <span className="text-4xl font-semibold sm:text-5xl">{fmtNum(model.thisMonthKwh)}</span>
                 <span className="text-lg text-muted">кВт·ц</span>
@@ -106,13 +111,17 @@ export default function Overview() {
               </div>
               <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-4">
                 <div className="min-w-0">
-                  <dt className="text-sm text-muted">Зардал</dt>
+                  <dt className="flex items-center gap-1.5 text-sm text-muted">
+                    <Icon name="coin" size={15} /> Зардал
+                  </dt>
                   <dd className="figure mt-1 text-xl font-semibold">
                     {fmtMnt(savedMnt(model.thisMonthKwh, config.tariffMntPerKwh))}
                   </dd>
                 </div>
                 <div className="min-w-0">
-                  <dt className="text-sm text-muted">CO₂ ялгарал</dt>
+                  <dt className="flex items-center gap-1.5 text-sm text-muted">
+                    <Icon name="cloud" size={15} /> CO₂ ялгарал
+                  </dt>
                   <dd className="figure mt-1 text-xl font-semibold">
                     {fmtCo2(savedCo2(model.thisMonthKwh, config.emissionFactorKgPerKwh))}
                   </dd>
@@ -120,8 +129,9 @@ export default function Overview() {
               </dl>
             </section>
 
-            <KpiCard label="Сарын дундаж" value={fmtKwh(model.avgMonthly)} sub="сүүлийн 12 бүтэн сар" />
+            <KpiCard icon="calendar" label="Сарын дундаж" value={fmtKwh(model.avgMonthly)} sub="сүүлийн 12 бүтэн сар" />
             <KpiCard
+              icon="trend"
               label="Ирэх сарын таамаг"
               value={model.fc.values[1] !== null ? fmtKwh(model.fc.values[1]!) : '—'}
               sub={
@@ -134,6 +144,7 @@ export default function Overview() {
           </div>
 
           <Card
+            icon="analysis"
             title="Сарын хэрэглээ ба таамаг"
             subtitle={
               <>

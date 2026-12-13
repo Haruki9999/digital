@@ -45,7 +45,7 @@ function ThemeButton() {
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm whitespace-nowrap transition-colors ${
-    isActive ? 'bg-surface-2 font-medium text-ink' : 'text-muted hover:bg-surface-2/60 hover:text-ink'
+    isActive ? 'bg-accent-soft font-medium text-ink [&>svg]:text-accent' : 'text-muted hover:bg-surface-2 hover:text-ink'
   }`;
 
 export function Layout() {
@@ -76,7 +76,7 @@ export function Layout() {
             </p>
             <p className="flex items-center gap-2">
               <span className={`h-1.5 w-1.5 rounded-full ${isMock ? 'bg-warn' : 'bg-good'}`} aria-hidden="true" />
-              кВт·ц: {isMock ? 'туршилтын' : 'бодит'}
+              кВт·ц: {isMock ? 'симуляц' : 'бодит'}
             </p>
           </div>
           <ThemeButton />

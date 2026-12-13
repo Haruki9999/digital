@@ -5,7 +5,7 @@ import { Segmented } from '../components/Segmented';
 import { PageHeader } from '../components/PageHeader';
 import { Skeleton } from '../components/Skeleton';
 import { ErrorState } from '../components/ErrorState';
-import { TreeGlyph } from '../components/Icon';
+import { IconTile, TreeGlyph, type IconName } from '../components/Icon';
 import { useDataVersion } from '../context/DataContext';
 import { useSettings } from '../context/SettingsContext';
 import { useBuildings } from '../hooks/useData';
@@ -51,6 +51,7 @@ export default function Savings() {
   return (
     <>
       <PageHeader
+        icon="savings"
         title="Хэмнэлтийн тооцоо"
         intro="Компьютерыг шөнө унтраавал хэр их эрчим хүч, мөнгө, CO₂ хэмнэхийг тооцоол."
       />
@@ -60,7 +61,7 @@ export default function Savings() {
       ) : (
         <div className="space-y-4">
           <div className="grid gap-4 lg:grid-cols-5">
-            <Card title="Тооцоолуур" className="lg:col-span-2">
+            <Card icon="calculator" title="Тооцоолуур" className="lg:col-span-2">
               <div className="space-y-5">
                 <div>
                   <p className="mb-2 text-sm text-muted">Барилга</p>
@@ -148,8 +149,10 @@ export default function Savings() {
             </Card>
 
             <div className="space-y-4 lg:col-span-3">
-              <section className="rounded-xl border border-line bg-surface p-5 sm:p-6" aria-live="polite">
-                <p className="text-xs font-medium tracking-wide text-good-ink uppercase">Үр дүн</p>
+              <section className="card p-5 sm:p-6" aria-live="polite">
+                <p className="flex items-center gap-2 text-xs font-medium tracking-wide text-good-ink uppercase">
+                  <IconTile name="sparkle" tone="good" size="sm" /> Үр дүн
+                </p>
                 <p className="mt-2 text-xl leading-snug sm:text-2xl">
                   Хэрэв компьютеруудыг <Hl>{fmtHour(shutdown)}</Hl>-аас унтраавал сард <Hl>{fmtKwh(kwh)}</Hl>,{' '}
                   <Hl>{fmtMnt(mnt)}</Hl>, <Hl>{fmtCo2(co2)}</Hl> хэмнэнэ.
@@ -157,12 +160,12 @@ export default function Savings() {
               </section>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <Stat label="Эрчим хүч, сард" value={fmtKwh(kwh)} year={fmtKwh(kwh * 12)} />
-                <Stat label="Мөнгө, сард" value={fmtMnt(mnt)} year={fmtMnt(mnt * 12)} />
-                <Stat label="CO₂, сард" value={fmtCo2(co2)} year={fmtCo2(co2 * 12)} />
+                <Stat icon="bolt" label="Эрчим хүч, сард" value={fmtKwh(kwh)} year={fmtKwh(kwh * 12)} />
+                <Stat icon="coin" label="Мөнгө, сард" value={fmtMnt(mnt)} year={fmtMnt(mnt * 12)} />
+                <Stat icon="cloud" label="CO₂, сард" value={fmtCo2(co2)} year={fmtCo2(co2 * 12)} />
               </div>
 
-              <Card title="Энэ нь юутай тэнцэх вэ?" subtitle="Жилийн CO₂ хэмнэлтийг модны шингээлтээр илэрхийлэв">
+              <Card icon="leaf" iconTone="good" title="Энэ нь юутай тэнцэх вэ?" subtitle="Жилийн CO₂ хэмнэлтийг модны шингээлтээр илэрхийлэв">
                 <TreeInfographic trees={trees} />
                 <p className="mt-3 text-xs text-muted">
                   Жилийн CO₂ хэмнэлт ({fmtCo2(co2 * 12)}) ÷ нэг модны жилд шингээх CO₂ (
@@ -174,6 +177,8 @@ export default function Savings() {
           </div>
 
           <Card
+            icon="trend"
+            iconTone="good"
             title="Дижитал ихрийн хэмнэлтийн хувилбарууд"
             subtitle={`Гэрэл асаалттай цагийг (${fmtNum(twin.meta.avgLightsOnHoursPerDay, 1)} ц/өдөр) бууруулбал, бүх ${twin.rooms.length} өрөөнд, жилд`}
           >
@@ -223,7 +228,7 @@ export default function Savings() {
             </p>
           </Card>
 
-          <Card title="Эрчим хүч хэмнэх зөвлөмж">
+          <Card icon="bulb" iconTone="warn" title="Эрчим хүч хэмнэх зөвлөмж">
             <ol className="grid gap-x-10 sm:grid-cols-2">
               {TIPS.map((t, i) => (
                 <li key={t} className="flex gap-4 border-t border-line py-3.5 text-sm">
@@ -243,10 +248,13 @@ function Hl({ children }: { children: ReactNode }) {
   return <strong className="figure font-semibold text-good-ink">{children}</strong>;
 }
 
-function Stat({ label, value, year }: { label: string; value: string; year: string }) {
+function Stat({ icon, label, value, year }: { icon: IconName; label: string; value: string; year: string }) {
   return (
-    <div className="min-w-0 rounded-xl border border-line bg-surface p-5">
-      <p className="text-sm text-muted">{label}</p>
+    <div className="card min-w-0 p-5">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-muted">{label}</p>
+        <IconTile name={icon} tone="good" size="sm" />
+      </div>
       <p className="figure mt-2 text-xl font-semibold">{value}</p>
       <p className="mt-1 text-sm text-muted">
         жилд ≈ <span className="tabular">{year}</span>

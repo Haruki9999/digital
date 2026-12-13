@@ -133,7 +133,7 @@ export function SensorsPanel({ feed, buildingId }: { feed: SensorFeed; buildingI
   return (
     <>
       {!feed.enabled ? (
-        <Card title="Мэдрэгчийн API тохируулаагүй">
+        <Card icon="wifi" iconTone="warn" title="Мэдрэгчийн API тохируулаагүй">
           <p className="text-sm text-muted">
             Төслийн үндсэн хавтаст <code className="text-ink">.env</code> файлд{' '}
             <code className="text-ink">VITE_SENSOR_API_URL=http://…</code> гэж бичээд <code className="text-ink">npm run dev</code>
@@ -177,14 +177,17 @@ export function SensorsPanel({ feed, buildingId }: { feed: SensorFeed; buildingI
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <KpiCard label="Гэрэл асаалттай байсан" value={fmtDuration(model.onSec)} sub={dateLabel(model.selected)} />
+            <KpiCard icon="bulb" tone="warn" label="Гэрэл асаалттай байсан" value={fmtDuration(model.onSec)} sub={dateLabel(model.selected)} />
             <KpiCard
+              icon="clock"
+              tone="warn"
               label="Ажлын бус цагт асаалттай"
               value={<span className={model.afterSec > 0 ? 'text-warn-ink' : ''}>{fmtDuration(model.afterSec)}</span>}
               sub={`ажлын өдөр ${pad(config.workStartHour)}:00–${pad(config.workEndHour)}:00-оос гадуур`}
             />
-            <KpiCard label="Тооцоолсон хэрэглээ" value={`${fmtNum(model.kwh, 3)} кВт·ц`} sub="асаалттай цаг × гэрлийн чадал" />
+            <KpiCard icon="bolt" label="Тооцоолсон хэрэглээ" value={`${fmtNum(model.kwh, 3)} кВт·ц`} sub="асаалттай цаг × гэрлийн чадал" />
             <KpiCard
+              icon="coin"
               label="Зардал"
               value={fmtMnt(savedMnt(model.kwh, config.tariffMntPerKwh))}
               sub={fmtCo2(savedCo2(model.kwh, config.emissionFactorKgPerKwh), 2)}
@@ -225,11 +228,12 @@ export function SensorsPanel({ feed, buildingId }: { feed: SensorFeed; buildingI
             ))}
           </div>
 
-          <Card title="Асаалт, унтраалтын цагийн шугам" subtitle={`${dateLabel(model.selected)} · мэдрэгч тус бүрээр`}>
+          <Card icon="clock" title="Асаалт, унтраалтын цагийн шугам" subtitle={`${dateLabel(model.selected)} · мэдрэгч тус бүрээр`}>
             <Timeline sensors={model.sensors} win={model.win} />
           </Card>
 
           <Card
+            icon="log"
             title="Асаасан, унтраасан үйлдлүүд"
             subtitle={`${dateLabel(model.selected)} · ${model.events.length} өөрчлөлт`}
           >
@@ -304,7 +308,8 @@ function Timeline({
             <span className="truncate font-mono text-xs text-muted" title={`${s.building}/${s.room} · ${s.sensor}`}>
               {s.sensor}
             </span>
-            <div className="relative h-6 rounded-md bg-[repeating-linear-gradient(135deg,transparent_0_4px,var(--grid)_4px_5px)]">
+            {/* Empty track = no data (no texture by default) */}
+            <div className="relative h-6 overflow-hidden rounded-md bg-surface ring-1 ring-line ring-inset">
               {s.segs
                 .filter((g) => g.end > a && g.start < b)
                 .map((g) => {
@@ -339,7 +344,7 @@ function Timeline({
         </span>
         <span className="flex items-center gap-1.5">
           <span
-            className="h-3 w-4 rounded-sm bg-[repeating-linear-gradient(135deg,transparent_0_4px,var(--grid)_4px_5px)] ring-1 ring-line"
+            className="h-3 w-4 rounded-sm bg-surface ring-1 ring-line"
             aria-hidden="true"
           />{' '}
           Мэдээлэлгүй

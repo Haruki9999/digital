@@ -2,7 +2,7 @@ import { Icon } from './Icon';
 
 export function ErrorState({ error, onRetry }: { error?: Error; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex gap-3 rounded-xl border border-line bg-surface p-5">
+    <div role="alert" className="card flex gap-3 p-5">
       <span className="text-bad-ink">
         <Icon name="alert" size={20} />
       </span>

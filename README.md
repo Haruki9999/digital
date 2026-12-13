@@ -29,7 +29,7 @@ npm run dev        # http://localhost:5173
 Бусад команд:
 
 ```bash
-npm test           # Vitest unit тест (calc, forecast, stats, mock)
+npm test           # Vitest unit тест (calc, forecast, stats, sensor, twin, симуляц)
 npm run build      # TypeScript шалгаад dist/ хавтаст production build
 npm run preview    # build-ийг локалаар үзэх
 ```
@@ -57,8 +57,10 @@ https://github.com/MaxFletcher006/num_building_8_digital_twin_simulation-ийн 
 - notebook-ийн тариф (280 ₮) ба CO₂ коэффициентыг (0.824) анхдагч утга болгон
 
 уншина. Сарын график, heatmap зэрэг цаг хугацааны өгөгдөл нь эдгээр өрөөний чадал
-дээр үндэслэсэн **симуляц** (`src/api/mock.ts`): 12-р сарын энгийн долоо хоногийн
-дундаж нь дижитал ихрийн `daily_kwh`-тай тэнцэнэ, амралт, улирлын хэлбэлзэл нэмэгдэнэ.
+дээр үндэслэсэн **симуляц** (`src/api/mock.ts`, `src/lib/simulation.ts`): хичээлийн
+долоо хоногийн өдрийн дундаж нь дижитал ихрийн `daily_kwh`-тай яг тэнцэнэ. Зөвхөн
+долоо хоногийн хуваарь ба хичээлийн амралтыг тооцно; зохиомол чиг хандлага,
+санамсаргүй хэлбэлзэл, гараар оруулсан «хэвийн бус өдөр» байхгүй.
 Notebook-ийг дахин ажиллуулбал шинэ JSON, CSV файлуудыг `simulation/` руу хуулахад хангалттай.
 
 ### Компьютер унтраах скриптийн API (хүлээгдэж байгаа)
@@ -69,7 +71,7 @@ Notebook-ийг дахин ажиллуулбал шинэ JSON, CSV файлу�
 
 ### кВт·ц тоолуурын API (хүлээгдэж байгаа)
 
-Анхдагчаар **туршилтын (mock) өгөгдөл** ашиглана (`src/api/mock.ts`). Бодит
+Анхдагчаар кВт·ц-ийг **дижитал ихрийн симуляцаас** авна (`src/api/mock.ts`). Бодит
 серверт холбохын тулд төслийн үндсэн хавтаст `.env` файл үүсгэнэ:
 
 ```bash
@@ -90,9 +92,9 @@ VITE_API_URL=https://energy.example.edu
 | Цахилгааны тариф | 280 ₮/кВт·ц | дижитал ихрийн notebook-оос |
 | CO₂ ялгаруулалтын коэффициент | 0.824 кг/кВт·ц | дижитал ихрийн notebook-оос; тайланд эх сурвалж иш татах |
 | Нэг модны жилд шингээх CO₂ | 22 кг | эх сурвалж иш татах |
-| Сул компьютерын чадал | 60 Вт | хэмжиж тодруулж болно |
+| Шөнө асаалттай компьютерын дундаж чадал | 187 Вт | симуляцаас: 345 Вт × шөнө асаалттай үлддэг хувь (~54%) |
 | Улирлын зорилт | 10 % | |
-| Мэдрэгчийн гэрлийн чадал (нөөц утга) | 144 Вт | дижитал ихэрт гэрлийн тоо бүртгэгдээгүй өрөөнд (8-201) |
+| Өрөөний гэрлийн дундаж чадал | дижитал ихрээс | гэрлийн тоо бүртгэгдээгүй мэдрэгчтэй өрөөнд (8-201) |
 
 Тохиргоо хуудсанд оруулсан утга хөтчийн `localStorage`-д хадгалагдана.
 
@@ -123,7 +125,7 @@ VITE_API_URL=https://energy.example.edu
 | Итгэлийн муж = таамаг ± MAPE × таамаг | `src/lib/forecast.ts` → `forecast()` |
 | Гэрлийн хэрэглээ = асаалттай цаг × чадал (Вт) ÷ 1000 | `src/lib/sensor.ts` → `lightKwh()`, `onTime()` |
 | Өрөөний чадал, өдөр/сар/жилийн кВт·ц (дижитал ихэр) | `simulation/num_building_8_power_consumption.ipynb` → `src/lib/twin.ts` |
-| Цагийн симуляцийн тохируулга (base load) | `src/api/mock.ts` → `calibrateBase()` |
+| Цагийн симуляцийн тохируулга (base load) | `src/lib/simulation.ts` → `calibrateBase()` |
 | Хэвийн бус өдөр: дундаж + 2σ | `src/lib/stats.ts` → `detectAnomalies()` |
 | Суурь / оргил ачаалал | `src/lib/stats.ts` → `loadProfile()` |
 
@@ -149,7 +151,7 @@ VITE_API_URL=https://energy.example.edu
 
 ```
 src/
-├─ api/          types.ts, client.ts (бодит API / mock + cache), mock.ts
+├─ api/          types.ts, client.ts (бодит API / симуляц + cache), mock.ts (дижитал ихрийн симуляц)
 ├─ lib/          calc.ts, forecast.ts, stats.ts, sensor.ts, twin.ts (+ тестүүд), format.ts, period.ts, time.ts
 ├─ context/      Settings, Theme, Data (шинэчлэх, барилгын шүүлтүүр)
 ├─ hooks/        useAsync, useData

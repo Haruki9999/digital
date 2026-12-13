@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Card } from '../components/Card';
 import { Delta } from '../components/Delta';
 import { ErrorState } from '../components/ErrorState';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
 import { ReductionProgress } from '../components/ProgressBar';
 import { Skeleton } from '../components/Skeleton';
 import { useDataVersion } from '../context/DataContext';
@@ -14,14 +14,15 @@ import { semesterRange } from '../lib/period';
 import { sum, totalsByDay, totalsByMonth } from '../lib/stats';
 import { addMonths, dayKey, monthKey } from '../lib/time';
 
-// Goal colors follow the public SDG color scheme; text color chosen for contrast.
+// Goal colors follow the public SDG color scheme. Numbers are white with a soft
+// shadow so they stay readable on the light goal colors (7 yellow, 9 orange).
 const GOALS = [
   {
     goal: '7',
     target: '7.3',
     title: 'Хүртээмжтэй, цэвэр эрчим хүч',
     color: '#FCC30B',
-    ink: '#191919',
+    icon: 'bolt' as IconName,
     text: 'Эрчим хүчний хэмнэлтийн түвшинг нэмэгдүүлэх: сул зогсолтын хэрэглээг илрүүлж, бууруулах арга хэмжээг тооцоолно.',
   },
   {
@@ -29,7 +30,7 @@ const GOALS = [
     target: '12.2 · 12.8',
     title: 'Хариуцлагатай хэрэглээ ба үйлдвэрлэл',
     color: '#BF8B2E',
-    ink: '#191919',
+    icon: 'recycle' as IconName,
     text: 'Нөөцийг үр ашигтай ашиглах (12.2), хэрэглээний мэдээллийг ил тод болгож ухамсарыг нэмэгдүүлэх (12.8).',
   },
   {
@@ -37,7 +38,7 @@ const GOALS = [
     target: '13.3',
     title: 'Уур амьсгалын өөрчлөлтийн эсрэг үйлдэл',
     color: '#3F7E44',
-    ink: '#ffffff',
+    icon: 'globe' as IconName,
     text: 'Цахилгааны хэрэглээг CO₂-оор илэрхийлж, уур амьсгалын өөрчлөлтийн талаарх мэдлэг, хандлагыг сайжруулна.',
   },
   {
@@ -45,7 +46,7 @@ const GOALS = [
     target: '4.7',
     title: 'Тогтвортой хөгжлийн боловсрол',
     color: '#C5192D',
-    ink: '#ffffff',
+    icon: 'book' as IconName,
     text: 'Оюутнууд бодит өгөгдөл дээр тогтвортой хөгжлийн асуудлыг судалж, шийдэл гаргах чадвар эзэмшинэ.',
   },
   {
@@ -53,7 +54,7 @@ const GOALS = [
     target: '9.4',
     title: 'Дэд бүтэц, инноваци',
     color: '#FD6925',
-    ink: '#191919',
+    icon: 'factory' as IconName,
     text: 'Их сургуулийн дэд бүтцийг ухаалаг хэмжилт, автомат унтраалтаар нөөц хэмнэсэн болгон шинэчлэх.',
   },
 ];
@@ -118,21 +119,26 @@ export function SdgSection() {
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {GOALS.map((g) => (
-            <article key={g.goal} className="flex flex-col rounded-xl border border-line bg-surface p-5">
-              <div className="flex items-center gap-3">
+            <article key={g.goal} className="card flex flex-col overflow-hidden">
+              <div className="flex items-center justify-between px-5 py-4 text-white" style={{ background: g.color }}>
                 <span
-                  className="figure grid h-11 w-11 shrink-0 place-items-center rounded-lg text-xl font-bold"
-                  style={{ background: g.color, color: g.ink }}
+                  className="figure text-4xl leading-none font-bold"
+                  style={{ textShadow: '0 1px 2px rgba(0,0,0,0.35)' }}
                   aria-label={`ТХЗ ${g.goal}`}
                 >
                   {g.goal}
                 </span>
+                <span style={{ filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.3))' }}>
+                  <Icon name={g.icon} size={26} />
+                </span>
+              </div>
+              <div className="flex flex-1 flex-col p-5">
                 <span className="text-xs text-muted">
                   Зорилт <span className="tabular font-medium text-ink">{g.target}</span>
                 </span>
+                <h3 className="mt-1.5 text-sm font-semibold">{g.title}</h3>
+                <p className="mt-1.5 text-sm text-muted">{g.text}</p>
               </div>
-              <h3 className="mt-4 text-sm font-semibold">{g.title}</h3>
-              <p className="mt-1.5 text-sm text-muted">{g.text}</p>
             </article>
           ))}
         </div>
@@ -142,6 +148,8 @@ export function SdgSection() {
         ) : (
           <div className="grid gap-4 lg:grid-cols-2">
             <Card
+              icon="target"
+              iconTone="good"
               title="Улирлын хэмнэлтийн зорилт"
               subtitle={model ? `${model.semester.name}: ${model.semester.range}, өмнөх оны мөн үетэй харьцуулав` : undefined}
             >
@@ -178,6 +186,7 @@ export function SdgSection() {
             </Card>
 
             <Card
+              icon="trend"
               title="Барилгуудын эрэмбэ"
               subtitle={
                 model
@@ -250,7 +259,7 @@ function GreenDigital() {
     'Өдөр, сарын нэгтгэлийг нэг хүсэлтээр авч, хуудаснуудад дахин ашиглана.',
   ];
   return (
-    <Card title="Ногоон дижитал" subtitle="Энэ вэб сайт өөрөө ч эрчим хүч хэмнэхээр бүтээгдсэн.">
+    <Card icon="leaf" iconTone="good" title="Ногоон дижитал" subtitle="Энэ вэб сайт өөрөө ч эрчим хүч хэмнэхээр бүтээгдсэн.">
       <div className="grid gap-6 lg:grid-cols-[1fr_200px]">
         <ul className="grid gap-x-8 gap-y-2.5 text-sm sm:grid-cols-2">
           {points.map((p) => (

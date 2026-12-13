@@ -23,12 +23,11 @@ describe('on mock data', () => {
   const from = toLocalIso(startOfMonth(addMonths(now, -17)));
   const to = toLocalIso(now);
 
-  it('finds the injected anomaly days and only a few others', () => {
+  it('the clean twin simulation has no anomaly days (none are injected)', () => {
     for (const b of ['b7', 'b8']) {
       const daily = mockUsage({ from, to, granularity: 'day', buildingId: b });
       const found = detectAnomalies(totalsByDay(daily));
-      expect(found.length).toBeGreaterThanOrEqual(1);
-      expect(found.length).toBeLessThanOrEqual(4);
+      expect(found).toEqual([]);
     }
   });
 

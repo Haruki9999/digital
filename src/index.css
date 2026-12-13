@@ -15,8 +15,18 @@
   --grid: #ececea;
   --axis: #c9c9c4;
   --brand: #166534;
-  --accent: #257de0;
-  --accent-soft: #cce3fd;
+  /* Accent = the same green as --good (charts, highlights, active nav) */
+  --accent: #0a8a1f;
+  --accent-soft: #dcf5df;
+  /* Heatmap: single-hue orange, light → dark = low → high consumption */
+  --heat-1: #ffe8d4;
+  --heat-2: #fecea5;
+  --heat-3: #fdb075;
+  --heat-4: #f99149;
+  --heat-5: #ee7226;
+  --heat-6: #d45a10;
+  --heat-7: #aa440b;
+  --heat-8: #773009;
   --good: #0a8a1f;
   --good-ink: #006c10;
   --good-soft: #dcf5df;
@@ -26,15 +36,6 @@
   --warn: #f18a59;
   --warn-ink: #9a4a14;
   --warn-soft: #fdecdf;
-  /* sequential blue ramp (heatmap): light → dark */
-  --seq-1: #eaf3fe;
-  --seq-2: #cce3fd;
-  --seq-3: #9dc8f7;
-  --seq-4: #6aabf1;
-  --seq-5: #338ced;
-  --seq-6: #2370cd;
-  --seq-7: #1757ac;
-  --seq-8: #0e3d7e;
 }
 
 [data-theme='dark'] {
@@ -48,8 +49,17 @@
   --grid: #2a2b2f;
   --axis: #45464b;
   --brand: #22c55e;
-  --accent: #338ced;
-  --accent-soft: #15325a;
+  --accent: #0aac23;
+  --accent-soft: #10331a;
+  /* Dark mode heatmap: low values recede toward the surface, high = bright orange */
+  --heat-1: #3a2212;
+  --heat-2: #5a2d0f;
+  --heat-3: #7d3a0e;
+  --heat-4: #a54a0d;
+  --heat-5: #cf5e12;
+  --heat-6: #f27b2c;
+  --heat-7: #f9a160;
+  --heat-8: #fdc697;
   --good: #0aac23;
   --good-ink: #53c556;
   --good-soft: #10331a;
@@ -59,15 +69,6 @@
   --warn: #f18a59;
   --warn-ink: #f5a87f;
   --warn-soft: #3a2214;
-  /* dark mode: low values recede toward the dark surface */
-  --seq-1: #1a2533;
-  --seq-2: #0e3d7e;
-  --seq-3: #1757ac;
-  --seq-4: #2370cd;
-  --seq-5: #338ced;
-  --seq-6: #6aabf1;
-  --seq-7: #9dc8f7;
-  --seq-8: #cce3fd;
 }
 
 @theme inline {
@@ -107,8 +108,25 @@ h3 {
 }
 
 /* Big figures: tight tracking + aligned digits */
+/* Card surface: hairline border + very soft shadow (light), border only (dark).
+   In the components layer so utility classes can still override it. */
+@layer components {
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    box-shadow:
+      0 1px 2px rgba(23, 24, 27, 0.04),
+      0 4px 12px -6px rgba(23, 24, 27, 0.06);
+  }
+  [data-theme='dark'] .card {
+    box-shadow: none;
+  }
+}
+
+/* Big standalone figures: proportional digits + tight tracking.
+   tabular-nums only where numbers align in columns (.tabular). */
 .figure {
-  font-variant-numeric: tabular-nums;
   letter-spacing: -0.025em;
 }
 

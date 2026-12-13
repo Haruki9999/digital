@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { isMock } from '../api/client';
 import { Card } from '../components/Card';
-import { Icon } from '../components/Icon';
+import { Icon, IconTile, type IconName } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { CONFIG_FIELDS, DEFAULT_CONFIG, type AppConfig, type ConfigField } from '../config';
 import { useSettings } from '../context/SettingsContext';
@@ -9,11 +9,11 @@ import { fmtNum } from '../lib/format';
 
 type Draft = Record<keyof AppConfig, string>;
 
-const GROUPS: { title: string; keys: (keyof AppConfig)[] }[] = [
-  { title: 'Үнэ ба ялгарал', keys: ['tariffMntPerKwh', 'emissionFactorKgPerKwh', 'kgCo2PerTreePerYear'] },
-  { title: 'Хэмнэлтийн тооцоо', keys: ['idlePcWatts', 'workStartHour', 'workEndHour', 'nightsPerMonth'] },
-  { title: 'Гэрлийн мэдрэгч', keys: ['lightWattsPerSensor'] },
-  { title: 'Зорилт', keys: ['reductionTargetPct'] },
+const GROUPS: { title: string; icon: IconName; keys: (keyof AppConfig)[] }[] = [
+  { title: 'Үнэ ба ялгарал', icon: 'coin', keys: ['tariffMntPerKwh', 'emissionFactorKgPerKwh', 'kgCo2PerTreePerYear'] },
+  { title: 'Хэмнэлтийн тооцоо', icon: 'calculator', keys: ['idlePcWatts', 'workStartHour', 'workEndHour', 'nightsPerMonth'] },
+  { title: 'Гэрлийн мэдрэгч', icon: 'bulb', keys: ['lightWattsPerSensor'] },
+  { title: 'Зорилт', icon: 'target', keys: ['reductionTargetPct'] },
 ];
 
 const toDraft = (cfg: AppConfig) =>
@@ -94,7 +94,7 @@ export default function Settings() {
 
   return (
     <>
-      <PageHeader title="Тохиргоо" intro="Тариф, CO₂ коэффициент, ажлын цаг зэрэг тооцоонд ашиглах утгууд. Энэ хөтөч дээр хадгалагдана." />
+      <PageHeader icon="sliders" title="Тохиргоо" intro="Тариф, CO₂ коэффициент, ажлын цаг зэрэг тооцоонд ашиглах утгууд. Энэ хөтөч дээр хадгалагдана." />
       <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
         <Card>
           <form onSubmit={onSubmit} noValidate>
@@ -102,7 +102,10 @@ export default function Settings() {
               // Border sits on a wrapper: a <legend> is drawn on top of its fieldset's border.
               <div key={g.title} className={i > 0 ? 'mt-6 border-t border-line pt-6' : ''}>
                 <fieldset>
-                  <legend className="mb-4 text-xs font-medium tracking-wide text-muted uppercase">{g.title}</legend>
+                  <legend className="mb-4 flex items-center gap-2.5 text-sm font-semibold">
+                    <IconTile name={g.icon} size="sm" />
+                    {g.title}
+                  </legend>
                   <div className="grid gap-5 sm:grid-cols-2">
                     {g.keys.map((k) => field(CONFIG_FIELDS.find((f) => f.key === k)!))}
                   </div>
@@ -133,14 +136,15 @@ export default function Settings() {
           </form>
         </Card>
 
-        <Card title="Өгөгдлийн эх сурвалж" className="self-start">
+        <Card icon="wifi" title="Өгөгдлийн эх сурвалж" className="self-start">
           <p className="flex items-center gap-2 text-sm">
             <span className={`h-2 w-2 rounded-full ${isMock ? 'bg-warn' : 'bg-good'}`} aria-hidden="true" />
-            {isMock ? 'Туршилтын (mock) өгөгдөл' : 'Бодит API'}
+            {isMock ? 'Дижитал ихрийн симуляц' : 'Бодит тоолуурын API'}
           </p>
           {isMock && (
             <p className="mt-3 text-sm text-muted">
-              Бодит серверт холбохдоо төслийн үндсэн хавтаст <code className="text-ink">.env</code> файл үүсгээд{' '}
+              кВт·ц хэрэглээг дижитал ихрийн загвараас (<code className="text-ink">simulation/</code>) тооцож байна.
+              Бодит тоолуурын API бэлэн болоход <code className="text-ink">.env</code> файлд{' '}
               <code className="text-ink">VITE_API_URL=https://…</code> гэж бичиж, дахин эхлүүлнэ.
             </p>
           )}

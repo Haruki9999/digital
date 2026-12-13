@@ -47,6 +47,7 @@ export function RoomsPanel({
   return (
     <div className="space-y-4">
       <Card
+        icon="grid"
         title="Өрөө бүрийн хэрэглээ"
         subtitle="Баганын нэр дээр дарж эрэмбэлнэ. ₮ ба CO₂ нь сарын дүн."
       >
@@ -135,7 +136,7 @@ export function RoomsPanel({
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
-        <Card title="Хэрэглээ тоног төхөөрөмжөөр" subtitle="Нийт чадалд эзлэх хувь">
+        <Card icon="monitor" title="Хэрэглээ тоног төхөөрөмжөөр" subtitle="Нийт чадалд эзлэх хувь">
           <ul className="space-y-4">
             {parts.map((p) => {
               const share = t.powerKw ? p.kw / t.powerKw : 0;
@@ -150,7 +151,7 @@ export function RoomsPanel({
                       <span className="text-muted">({fmtNum(p.kw, 1)} кВт)</span>
                     </span>
                   </div>
-                  <div className="mt-1.5 h-2 rounded-full bg-surface-2" aria-hidden="true">
+                  <div className="mt-1.5 h-2 rounded-full bg-accent-soft" aria-hidden="true">
                     <div className="h-full rounded-full bg-accent" style={{ width: `${share * 100}%` }} />
                   </div>
                 </li>
@@ -163,7 +164,7 @@ export function RoomsPanel({
           </p>
         </Card>
 
-        <Card title="Загварын таамаглал">
+        <Card icon="book" iconTone="neutral" title="Загварын таамаглал">
           <dl className="space-y-2.5 text-sm">
             <Row label="Гэрэл асаалттай дундаж" value={`${fmtNum(twin.meta.avgLightsOnHoursPerDay, 2)} ц/өдөр`} />
             <Row label="Компьютер (Dell дундаж)" value={`${fmtNum(twin.meta.pcAvgWattageW)} Вт`} />

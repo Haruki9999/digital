@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import { WEEKDAYS_MN, WEEKDAYS_MN_SHORT, fmtHour, fmtKwh, fmtNum } from '../../lib/format';
 
+/**
+ * Single-hue orange ramp (--heat-1 … --heat-8 in index.css): light → dark = low → high
+ * consumption. Orange is this dashboard's "consumption / waste" color, so night-time
+ * base load reads as energy still being used. Dark mode has its own steps.
+ */
 const STEPS = 8;
-const stepColor = (i: number) => `var(--seq-${i + 1})`;
+const stepColor = (i: number) => `var(--heat-${i + 1})`;
 
 /**
  * Hour-of-day × weekday heatmap (CSS grid – no extra chart library).
@@ -12,9 +17,10 @@ export function Heatmap({ matrix }: { matrix: number[][] }) {
   const [hover, setHover] = useState<{ w: number; h: number } | null>(null);
   const flat = matrix.flat();
   const max = Math.max(...flat, 0);
-  // Scale starts at 0 (not at the minimum) so that night-time base load stays
-  // visibly non-zero. Only a true 0 gets the lightest step.
-  const step = (v: number) => (v <= 0 || max === 0 ? 0 : Math.max(1, Math.min(STEPS - 1, Math.ceil((v / max) * (STEPS - 1)))));
+  // Scale starts at 0 (not at the minimum) so night-time base load is clearly
+  // coloured – it is not zero. Only a true 0 gets the lightest step.
+  const step = (v: number) =>
+    v <= 0 || max === 0 ? 0 : Math.max(1, Math.min(STEPS - 1, Math.ceil((v / max) * (STEPS - 1))));
 
   return (
     <div>
@@ -38,7 +44,7 @@ export function Heatmap({ matrix }: { matrix: number[][] }) {
               />
             );
           })}
-          <div />
+          <div className="text-muted">цаг →</div>
           {Array.from({ length: 24 }, (_, h) => (
             <div key={`h${h}`} className="tabular text-center text-muted">
               {h % 3 === 0 ? h : ''}
@@ -66,12 +72,12 @@ export function Heatmap({ matrix }: { matrix: number[][] }) {
             <span className="inline-block h-1.5 w-4 rounded-sm bg-muted/50" aria-hidden="true" /> шөнө
           </span>
           <span className="tabular">0</span>
-          <span className="flex" aria-hidden="true">
+          <span className="flex overflow-hidden rounded-sm ring-1 ring-line" aria-hidden="true">
             {Array.from({ length: STEPS }, (_, i) => (
               <span key={i} className="h-3 w-4" style={{ background: stepColor(i) }} />
             ))}
           </span>
-          <span className="tabular">{fmtNum(max, 1)} кВт·ц</span>
+          <span className="tabular">{fmtNum(max, 1)} кВт·ц/цаг</span>
         </div>
       </div>
 
@@ -130,7 +136,7 @@ function Row({
           <div
             key={h}
             onMouseEnter={() => onHover({ w, h })}
-            className={`h-7 rounded-[3px] ${active ? 'ring-2 ring-ink' : ''}`}
+            className={`h-7 rounded-[3px] ${active ? 'ring-2 ring-ink' : 'ring-1 ring-line ring-inset'}`}
             style={{ background: stepColor(step(v)) }}
             title={`${WEEKDAYS_MN[w]} ${fmtHour(h)}: ${fmtNum(v, 1)} кВт·ц`}
           />

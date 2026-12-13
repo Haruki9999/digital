@@ -123,7 +123,7 @@ export function ControlPanel({ rooms }: { rooms: TwinRoom[] }) {
       )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-        <Card title="Компьютер унтраах, асаах" subtitle="Өрөө эсвэл байр бүхэлд нь. Унтраахын өмнө баталгаажуулна.">
+        <Card icon="power" title="Компьютер унтраах, асаах" subtitle="Өрөө эсвэл байр бүхэлд нь. Унтраахын өмнө баталгаажуулна.">
           {buildings.length === 0 ? (
             <p className="text-sm text-muted">Компьютертэй өрөө алга.</p>
           ) : (
@@ -180,7 +180,7 @@ export function ControlPanel({ rooms }: { rooms: TwinRoom[] }) {
           )}
         </Card>
 
-        <Card title="Тушаалын бүртгэл" subtitle="Энэ хөтчөөс илгээсэн тушаалууд" className="self-start">
+        <Card icon="log" iconTone="neutral" title="Тушаалын бүртгэл" subtitle="Энэ хөтчөөс илгээсэн тушаалууд" className="self-start">
           {entries.length === 0 ? (
             <p className="text-sm text-muted">Одоогоор тушаал илгээгээгүй.</p>
           ) : (
@@ -207,7 +207,7 @@ export function ControlPanel({ rooms }: { rooms: TwinRoom[] }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Эхний ээлжинд хамрах өрөөнүүд" subtitle={`Компьютерын чадал хамгийн их ${FIRST_ROLLOUT} өрөө · ${fmtHour(SHUTDOWN_HOUR)}-д унтраавал`}>
+        <Card icon="target" iconTone="good" title="Эхний ээлжинд хамрах өрөөнүүд" subtitle={`Компьютерын чадал хамгийн их ${FIRST_ROLLOUT} өрөө · ${fmtHour(SHUTDOWN_HOUR)}-д унтраавал`}>
           <ul className="divide-y divide-line">
             {candidates.map(({ r, kwh, mnt }, i) => (
               <li key={r.id} className="flex items-center gap-4 py-3">
@@ -233,7 +233,7 @@ export function ControlPanel({ rooms }: { rooms: TwinRoom[] }) {
           </p>
         </Card>
 
-        <Card title="Дараагийн шат" actions={<span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium text-ink">Удахгүй</span>}>
+        <Card icon="sparkle" title="Дараагийн шат" actions={<span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium text-ink">Удахгүй</span>}>
           <ol>
             {NEXT_STEPS.map((p, i) => (
               <li key={p.title} className="relative flex gap-4 pb-6 last:pb-0">
