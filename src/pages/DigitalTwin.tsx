@@ -7,6 +7,7 @@ import { Tabs, type TabDef } from '../components/Tabs';
 import { ControlPanel } from '../components/twin/ControlPanel';
 import { RoomsPanel } from '../components/twin/RoomsPanel';
 import { SensorsPanel } from '../components/twin/SensorsPanel';
+import { hasControlApi } from '../api/client';
 import { useDataVersion } from '../context/DataContext';
 import { useSettings } from '../context/SettingsContext';
 import { useSensorFeed } from '../hooks/useSensorFeed';
@@ -48,14 +49,17 @@ export default function DigitalTwin() {
   const tabs: TabDef<Tab>[] = [
     { id: 'rooms', label: 'Өрөөнүүд', icon: 'building', badge: <Count>{totals.rooms}</Count> },
     { id: 'sensors', label: 'Мэдрэгч', icon: 'bulb', badge: live.size > 0 ? <Count>{live.size}</Count> : undefined },
-    { id: 'control', label: 'Удирдлага', icon: 'shield', badge: <Count>Удахгүй</Count> },
+    { id: 'control', label: 'Удирдлага', icon: 'power' },
   ];
 
   const buildingIds = [...new Set(twin.rooms.map((r) => r.buildingId))].sort();
 
   return (
     <>
-      <PageHeader title="Дижитал ихэр" intro="Барилгын загвар, гэрлийн мэдрэгчийн бодит өгөгдөл, удирдлага нэг дор.">
+      <PageHeader
+        title="Хяналт ба удирдлага"
+        intro="Дижитал ихэр: өрөө бүрийн тоног төхөөрөмж, гэрлийн мэдрэгчийн бодит өгөгдөл, компьютер унтраах/асаах."
+      >
         <Segmented
           label="Барилга"
           value={buildingId}
@@ -94,7 +98,12 @@ export default function DigitalTwin() {
           sub={live.size > 0 ? `${live.size} өрөөнд суурилуулсан` : undefined}
           onClick={() => setTab('sensors')}
         />
-        <Stat label="Удирдлага" value="Удахгүй" sub="хуваарьт унтраалт" onClick={() => setTab('control')} />
+        <Stat
+          label="Компьютерын удирдлага"
+          value={hasControlApi ? 'Холбогдсон' : 'Скрипт холбогдоогүй'}
+          sub="унтраах / асаах"
+          onClick={() => setTab('control')}
+        />
       </div>
 
       <Tabs label="Дижитал ихрийн хэсгүүд" tabs={tabs} value={tab} onChange={setTab} />

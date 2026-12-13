@@ -125,3 +125,46 @@ How the dashboard interprets it (`src/lib/sensor.ts`):
 3. **HTTPS:** if the dashboard is served over HTTPS, browsers block calls to an
    `http://` API (mixed content). The API needs HTTPS too.
 4. Optionally include a timezone offset in the timestamps.
+
+---
+
+## PC control script API (to be built)
+
+The **Хяналт ба удирдлага → Удирдлага** tab has *Унтраах* (shut down) and
+*Асаах* (wake) buttons per room and per building. They call the PC control
+script. Configure with `VITE_CONTROL_API_URL`. While it is empty the buttons
+are shown but **nothing is sent**; the command log says "Илгээгээгүй".
+
+### `POST /pc/command`
+
+Request body:
+
+```json
+{ "action": "shutdown", "building": "8", "room": "201", "delayMinutes": 10 }
+```
+
+| field          | type                     | notes                                                         |
+|----------------|--------------------------|---------------------------------------------------------------|
+| `action`       | `"shutdown"` \| `"wake"` | wake = Wake-on-LAN                                            |
+| `building`     | string                   | `"7"` or `"8"` (same as the equipment CSV)                    |
+| `room`         | string?                  | room number as in the CSV; **omitted = whole building**       |
+| `delayMinutes` | number                   | shutdown only: 0, 5 or 10. Show a warning on the PCs and give users this long to save their work. Always 0 for wake. |
+
+Response `200`:
+
+```json
+{ "accepted": true, "affected": 10, "message": "10 PCs scheduled for 18:40" }
+```
+
+`accepted: false` or a non-2xx status is shown as "Алдаа" with the message.
+
+### Security – required before connecting
+
+The dashboard has **no login yet**. Anyone who can open the site could press
+the buttons. The script server must therefore:
+
+1. Authenticate the caller (e.g. admin login / session cookie, or a reverse
+   proxy that only allows the admin network). **Do not put a secret token in
+   `VITE_*` variables:** they are compiled into the public JavaScript.
+2. Allow only the dashboard's origin in CORS.
+3. Log every command (who, when, target) and rate-limit them.

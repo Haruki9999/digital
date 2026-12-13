@@ -51,7 +51,7 @@ export default function Savings() {
   return (
     <>
       <PageHeader
-        title="Хэмнэлт"
+        title="Хэмнэлтийн тооцоо"
         intro="Компьютерыг шөнө унтраавал хэр их эрчим хүч, мөнгө, CO₂ хэмнэхийг тооцоол."
       />
 

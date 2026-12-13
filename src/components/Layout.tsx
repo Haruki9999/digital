@@ -6,10 +6,10 @@ import { Icon, type IconName } from './Icon';
 import { PageSkeleton } from './Skeleton';
 
 const NAV: { to: string; label: string; icon: IconName }[] = [
-  { to: '/', label: 'Нүүр', icon: 'overview' },
-  { to: '/twin', label: 'Дижитал ихэр', icon: 'building' },
+  { to: '/', label: 'Тойм', icon: 'overview' },
+  { to: '/twin', label: 'Хяналт ба удирдлага', icon: 'building' },
   { to: '/analysis', label: 'Шинжилгээ', icon: 'analysis' },
-  { to: '/savings', label: 'Хэмнэлт', icon: 'savings' },
+  { to: '/savings', label: 'Хэмнэлтийн тооцоо', icon: 'savings' },
   { to: '/settings', label: 'Тохиргоо', icon: 'sliders' },
 ];
 

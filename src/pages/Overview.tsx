@@ -80,7 +80,10 @@ export default function Overview() {
 
   return (
     <>
-      <PageHeader title="Нүүр" intro="7, 8-р байрны цахилгааны хэрэглээ. Дижитал ихрийн загвар дээр суурилсан симуляц.">
+      <PageHeader
+        title="Хэрэглээний тойм"
+        intro="7, 8-р байрны сарын хэрэглээ, зардал, CO₂, ирэх сарын таамаг. Дижитал ихрийн загвар дээр суурилсан симуляц."
+      >
         <DataToolbar />
       </PageHeader>
 

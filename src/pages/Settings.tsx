@@ -94,7 +94,7 @@ export default function Settings() {
 
   return (
     <>
-      <PageHeader title="Тохиргоо" intro="Тооцоонд ашиглах утгууд. Энэ хөтөч дээр хадгалагдана." />
+      <PageHeader title="Тохиргоо" intro="Тариф, CO₂ коэффициент, ажлын цаг зэрэг тооцоонд ашиглах утгууд. Энэ хөтөч дээр хадгалагдана." />
       <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
         <Card>
           <form onSubmit={onSubmit} noValidate>

@@ -99,3 +99,41 @@ export function getSensorReadings(): Promise<SensorReading[]> {
 export function clearSensorCache() {
   cache.delete('sensor');
 }
+
+// ---------------------------------------------------------------------------
+// PC control script (separate server): POST ${VITE_CONTROL_API_URL}/pc/command
+// Not implemented on the server side yet – see API.md. Without the URL the UI
+// shows the buttons but never sends anything.
+
+const CONTROL_URL: string = (import.meta.env.VITE_CONTROL_API_URL ?? '').replace(/\/+$/, '');
+export const hasControlApi = CONTROL_URL !== '';
+
+export type PcAction = 'shutdown' | 'wake';
+
+export interface PcCommand {
+  action: PcAction;
+  /** "7" | "8" */
+  building: string;
+  /** Omit for the whole building. */
+  room?: string;
+  /** Shutdown only: minutes users get to save their work (0 = now). */
+  delayMinutes: number;
+}
+
+export interface PcCommandResult {
+  accepted: boolean;
+  /** Number of PCs the script will act on, if the server reports it. */
+  affected?: number;
+  message?: string;
+}
+
+export async function sendPcCommand(cmd: PcCommand): Promise<PcCommandResult> {
+  if (!hasControlApi) throw new Error('Унтраах скриптийн API холбогдоогүй');
+  const res = await fetch(`${CONTROL_URL}/pc/command`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(cmd),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+  return (await res.json()) as PcCommandResult;
+}
