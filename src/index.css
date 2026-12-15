@@ -6,73 +6,78 @@
    accent = consumption (neutral), good = savings / decrease, bad = increase / waste. */
 :root {
   color-scheme: light;
-  --page: #f4f4f1;
+  /* Cool slate neutrals */
+  --page: #f4f6fa;
   --surface: #ffffff;
-  --surface-2: #f0f0ec;
-  --ink: #17181b;
-  --muted: #62646a;
-  --border: rgba(23, 24, 27, 0.09);
-  --grid: #ececea;
-  --axis: #c9c9c4;
-  --brand: #166534;
-  /* Accent = the same green as --good (charts, highlights, active nav) */
-  --accent: #0a8a1f;
-  --accent-soft: #dcf5df;
+  --surface-2: #eef1f6;
+  --ink: #0f172a;
+  --muted: #5b6577;
+  --border: rgba(15, 23, 42, 0.08);
+  --grid: #e7ebf1;
+  --axis: #c8d0db;
+  /* Brand: emerald → cyan "smart energy" gradient */
+  --brand: #00d47f;
+  --brand-2: #03a9db;
+  /* Accent = the logo's teal (middle of the brand gradient): highlights, charts, active nav */
+  --accent: #0ba5a0;
+  --accent-soft: #d9f6f2;
   /* Heatmap: single-hue orange, light → dark = low → high consumption */
-  --heat-1: #ffe8d4;
-  --heat-2: #fecea5;
-  --heat-3: #fdb075;
-  --heat-4: #f99149;
-  --heat-5: #ee7226;
-  --heat-6: #d45a10;
-  --heat-7: #aa440b;
-  --heat-8: #773009;
-  --good: #0a8a1f;
-  --good-ink: #006c10;
-  --good-soft: #dcf5df;
-  --bad: #dc3c3d;
-  --bad-ink: #b42324;
-  --bad-soft: #fde3e3;
-  --warn: #f18a59;
-  --warn-ink: #9a4a14;
-  --warn-soft: #fdecdf;
+  --heat-1: #ffeddc;
+  --heat-2: #fed5ae;
+  --heat-3: #fdb87c;
+  --heat-4: #fb9a4b;
+  --heat-5: #f37b22;
+  --heat-6: #d9620f;
+  --heat-7: #ad4a0c;
+  --heat-8: #7a330a;
+  /* Savings green, kept a step greener than the teal accent */
+  --good: #16a34a;
+  --good-ink: #15803d;
+  --good-soft: #dcf7e3;
+  --bad: #e11d48;
+  --bad-ink: #be123c;
+  --bad-soft: #ffe4ea;
+  --warn: #f59e0b;
+  --warn-ink: #b45309;
+  --warn-soft: #fef1d6;
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --page: #0d0e10;
-  --surface: #16171a;
-  --surface-2: #1f2024;
-  --ink: #ededee;
-  --muted: #9d9fa6;
-  --border: rgba(255, 255, 255, 0.08);
-  --grid: #2a2b2f;
-  --axis: #45464b;
-  --brand: #22c55e;
-  --accent: #0aac23;
-  --accent-soft: #10331a;
+  --page: #0a0f1c;
+  --surface: #111827;
+  --surface-2: #1a2335;
+  --ink: #e8ecf4;
+  --muted: #97a3b8;
+  --border: rgba(255, 255, 255, 0.07);
+  --grid: #222c40;
+  --axis: #3a4660;
+  --brand: #34d399;
+  --brand-2: #22d3ee;
+  --accent: #2dd4bf;
+  --accent-soft: #0f3333;
   /* Dark mode heatmap: low values recede toward the surface, high = bright orange */
-  --heat-1: #3a2212;
-  --heat-2: #5a2d0f;
-  --heat-3: #7d3a0e;
-  --heat-4: #a54a0d;
-  --heat-5: #cf5e12;
+  --heat-1: #33200f;
+  --heat-2: #522b0e;
+  --heat-3: #77390d;
+  --heat-4: #a1490c;
+  --heat-5: #cc5d10;
   --heat-6: #f27b2c;
   --heat-7: #f9a160;
   --heat-8: #fdc697;
-  --good: #0aac23;
-  --good-ink: #53c556;
-  --good-soft: #10331a;
-  --bad: #eb6263;
-  --bad-ink: #f08a8a;
-  --bad-soft: #3a1616;
-  --warn: #f18a59;
-  --warn-ink: #f5a87f;
-  --warn-soft: #3a2214;
+  --good: #22c55e;
+  --good-ink: #4ade80;
+  --good-soft: #0f2e1a;
+  --bad: #f43f5e;
+  --bad-ink: #fb7185;
+  --bad-soft: #3a1421;
+  --warn: #f59e0b;
+  --warn-ink: #fbbf24;
+  --warn-soft: #382910;
 }
 
 @theme inline {
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --color-page: var(--page);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -80,6 +85,7 @@
   --color-muted: var(--muted);
   --color-line: var(--border);
   --color-brand: var(--brand);
+  --color-brand-2: var(--brand-2);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-good: var(--good);
@@ -96,9 +102,18 @@
 html,
 body {
   background: var(--page);
+  min-height: 100%;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+/* Soft brand glow behind the content */
+body {
+  background-image:
+    radial-gradient(1200px 520px at 100% -10%, color-mix(in oklab, var(--brand-2) 9%, transparent), transparent 70%),
+    radial-gradient(900px 480px at 0% -10%, color-mix(in oklab, var(--brand) 8%, transparent), transparent 70%);
+  background-attachment: fixed;
 }
 
 h1,
@@ -114,13 +129,26 @@ h3 {
   .card {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 1rem;
+    border-radius: 1.125rem;
     box-shadow:
-      0 1px 2px rgba(23, 24, 27, 0.04),
-      0 4px 12px -6px rgba(23, 24, 27, 0.06);
+      0 1px 2px rgba(15, 23, 42, 0.04),
+      0 8px 24px -12px rgba(15, 23, 42, 0.1);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
   }
   [data-theme='dark'] .card {
-    box-shadow: none;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+  }
+  .brand-gradient {
+    background-image: linear-gradient(135deg, var(--brand), var(--brand-2));
+  }
+  .brand-gradient-hover:hover {
+    filter: brightness(1.06);
+  }
+  .brand-text {
+    background-image: linear-gradient(135deg, var(--brand), var(--brand-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 }
 

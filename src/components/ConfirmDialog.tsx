@@ -58,7 +58,7 @@ export function ConfirmDialog({
           onClick={onConfirm}
           disabled={busy}
           className={`rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50 ${
-            danger ? 'bg-bad text-white' : 'bg-ink text-surface'
+            danger ? 'bg-bad text-white' : 'brand-gradient brand-gradient-hover text-white'
           }`}
         >
           {busy ? 'Илгээж байна…' : confirmLabel}

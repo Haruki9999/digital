@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { IconTile, type IconName } from './Icon';
 
-const APP_NAME = 'Кампусын цахилгаан';
+const APP_NAME = 'Smart Energy';
 
 export function PageHeader({
   title,
@@ -14,7 +14,7 @@ export function PageHeader({
   icon?: IconName;
   children?: ReactNode;
 }) {
-  // Browser tab title follows the page: "Хэрэглээний тойм · Кампусын цахилгаан"
+  // Browser tab title follows the page: "Хэрэглээний тойм · Smart Energy"
   useEffect(() => {
     document.title = `${title} · ${APP_NAME}`;
   }, [title]);

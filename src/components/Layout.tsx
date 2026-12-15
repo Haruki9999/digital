@@ -16,11 +16,11 @@ const NAV: { to: string; label: string; icon: IconName }[] = [
 function Brand() {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-white dark:text-[#0d0e10]">
-        <Icon name="bolt" size={17} />
-      </span>
+      <img src="/logo.svg" alt="" width={36} height={36} className="h-9 w-9 shrink-0 drop-shadow-[0_6px_10px_rgba(3,169,219,0.25)]" />
       <span className="leading-tight">
-        <span className="block text-sm font-semibold">Кампусын цахилгаан</span>
+        <span className="block text-[15px] font-semibold tracking-tight">
+          Smart <span className="brand-text">Energy</span>
+        </span>
         <span className="block text-xs text-muted">7, 8-р байр</span>
       </span>
     </div>
@@ -44,8 +44,8 @@ function ThemeButton() {
 }
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm whitespace-nowrap transition-colors ${
-    isActive ? 'bg-accent-soft font-medium text-ink [&>svg]:text-accent' : 'text-muted hover:bg-surface-2 hover:text-ink'
+  `flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm whitespace-nowrap transition-colors ${
+    isActive ? 'bg-accent-soft font-medium text-ink shadow-[inset_3px_0_0_var(--accent)] [&>svg]:text-accent' : 'text-muted hover:bg-surface-2 hover:text-ink'
   }`;
 
 export function Layout() {
@@ -56,7 +56,7 @@ export function Layout() {
       </a>
 
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen flex-col border-r border-line bg-surface px-3 py-5 lg:flex">
+      <aside className="sticky top-0 hidden h-screen flex-col border-r border-line bg-surface/80 px-3 py-5 backdrop-blur lg:flex">
         <div className="px-1.5">
           <Brand />
         </div>
@@ -84,7 +84,7 @@ export function Layout() {
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-10 border-b border-line bg-surface/95 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-10 border-b border-line bg-surface/85 backdrop-blur lg:hidden">
         <div className="flex items-center justify-between px-4 pt-3">
           <Brand />
           <ThemeButton />

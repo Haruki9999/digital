@@ -116,7 +116,7 @@ export default function Settings() {
               <button
                 type="submit"
                 disabled={hasErrors}
-                className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-surface disabled:opacity-50"
+                className="brand-gradient brand-gradient-hover rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
               >
                 Хадгалах
               </button>

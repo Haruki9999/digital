@@ -204,7 +204,7 @@ export function SdgSection() {
                       <li key={b.id} className="flex items-center gap-4 py-3.5">
                         <span
                           className={`figure grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-semibold ${
-                            i === 0 ? 'bg-brand text-white dark:text-[#0d0e10]' : 'bg-surface-2 text-muted'
+                            i === 0 ? 'brand-gradient text-white' : 'bg-surface-2 text-muted'
                           }`}
                           aria-label={`${i + 1}-р байр`}
                         >
