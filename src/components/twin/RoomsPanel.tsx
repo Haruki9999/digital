@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Card } from '../Card';
 import { Icon } from '../Icon';
 import { useSettings } from '../../context/SettingsContext';
 import { savedCo2, savedMnt } from '../../lib/calc';
 import { fmtCo2, fmtKwh, fmtMnt, fmtNum, fmtPct } from '../../lib/format';
 import type { LiveState } from '../../lib/sensor';
-import { roomLabel, sumRooms, twin, type TwinRoom } from '../../lib/twin';
+import { BUILDING_NAMES, floorLabel, groupByBuildingFloor, roomLabel, sumRooms, twin, type TwinRoom } from '../../lib/twin';
 import { LiveChip } from './LiveChip';
 
 type SortKey = 'monthlyKwh' | 'powerKw' | 'pcs' | 'lights' | 'projectors';
@@ -32,7 +32,8 @@ export function RoomsPanel({
   const { config } = useSettings();
   const [sort, setSort] = useState<SortKey>('monthlyKwh');
   const t = useMemo(() => sumRooms(rooms), [rooms]);
-  const sorted = useMemo(() => [...rooms].sort((a, b) => b[sort] - a[sort]), [rooms, sort]);
+  // Building → floor groups; rooms inside each floor follow the chosen sort column.
+  const groups = useMemo(() => groupByBuildingFloor([...rooms].sort((a, b) => b[sort] - a[sort])), [rooms, sort]);
   const maxMonthly = Math.max(...rooms.map((r) => r.monthlyKwh), 1);
 
   const mnt = (kwh: number) => savedMnt(kwh, config.tariffMntPerKwh);
@@ -49,7 +50,7 @@ export function RoomsPanel({
       <Card
         icon="grid"
         title="Өрөө бүрийн хэрэглээ"
-        subtitle="Баганын нэр дээр дарж эрэмбэлнэ. ₮ ба CO₂ нь сарын дүн."
+        subtitle="Байр, давхраар бүлэглэв. Баганын нэр дээр дарж давхар доторх өрөөг эрэмбэлнэ. ₮ ба CO₂ нь сарын дүн."
       >
         <div className="-mx-1 overflow-x-auto">
           <table className="tabular w-full min-w-[780px] text-sm">
@@ -76,47 +77,75 @@ export function RoomsPanel({
                 <th className="px-1 py-2 text-right font-medium">CO₂</th>
               </tr>
             </thead>
-            <tbody>
-              {sorted.map((r) => {
-                const state = live.get(r.id);
-                return (
-                  <tr key={r.id} className="border-b border-line">
-                    <td className="px-1 py-2.5">
-                      <span className="font-medium">{roomLabel(r)}</span>{' '}
-                      <span className="text-xs text-muted">{r.building}-р байр</span>
-                      {r.isLab && <Tag>Лаб</Tag>}
-                      {r.isLecture && <Tag>Лекц</Tag>}
-                    </td>
-                    <td className="px-1 py-2.5">
-                      {state ? (
-                        <button onClick={onShowSensors} title="Мэдрэгчийн дэлгэрэнгүй" className="hover:opacity-80">
-                          <LiveChip state={state} small />
-                        </button>
-                      ) : (
-                        <span className="text-muted">—</span>
-                      )}
-                    </td>
-                    <td className="px-1 py-2.5 text-right">{r.pcs || <span className="text-muted">—</span>}</td>
-                    <td className="px-1 py-2.5 text-right">{r.lights || <span className="text-muted">—</span>}</td>
-                    <td className="px-1 py-2.5 text-right">{r.projectors || <span className="text-muted">—</span>}</td>
-                    <td className="px-1 py-2.5 text-right">{fmtNum(r.powerKw, 2)} кВт</td>
-                    <td className="px-1 py-2.5 text-right">
-                      <span className="inline-flex items-center justify-end gap-2">
-                        <span className="hidden h-1.5 w-16 rounded-full bg-surface-2 sm:inline-block" aria-hidden="true">
-                          <span
-                            className="block h-full rounded-full bg-accent"
-                            style={{ width: `${(r.monthlyKwh / maxMonthly) * 100}%` }}
-                          />
-                        </span>
-                        {fmtKwh(r.monthlyKwh)}
+            {groups.map((g) => (
+              <tbody key={g.building}>
+                <tr>
+                  <th colSpan={9} scope="colgroup" className="px-1 pt-5 pb-2 text-left">
+                    <span className="flex items-center gap-2.5">
+                      <span className="brand-gradient grid h-7 w-7 place-items-center rounded-lg text-xs font-semibold text-white">
+                        {g.building}
                       </span>
-                    </td>
-                    <td className="px-1 py-2.5 text-right">{fmtMnt(mnt(r.monthlyKwh))}</td>
-                    <td className="px-1 py-2.5 text-right">{fmtCo2(co2(r.monthlyKwh))}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
+                      <span className="text-[15px] font-semibold">{BUILDING_NAMES[`b${g.building}`] ?? `${g.building}-р байр`}</span>
+                      <span className="text-xs font-normal text-muted">
+                        {g.rooms.length} өрөө · {fmtKwh(sumRooms(g.rooms).monthlyKwh)} / сар
+                      </span>
+                    </span>
+                  </th>
+                </tr>
+                {g.floors.map((f) => (
+                  <Fragment key={f.floor ?? 'other'}>
+                    <tr className="bg-surface-2/70">
+                      <th colSpan={9} scope="rowgroup" className="rounded-md px-2 py-1.5 text-left text-xs font-medium">
+                        {floorLabel(f.floor)}
+                        {f.floor !== null && <span className="font-normal text-muted"> · {f.floor}00-аад тоот</span>}
+                        <span className="font-normal text-muted">
+                          {' '}
+                          · {f.rooms.length ? `${f.rooms.length} өрөө` : 'бүртгэлтэй өрөө алга'}
+                        </span>
+                      </th>
+                    </tr>
+                    {f.rooms.map((r) => {
+                      const state = live.get(r.id);
+                      return (
+                        <tr key={r.id} className="border-b border-line last:border-0">
+                          <td className="py-2.5 pr-1 pl-4">
+                            <span className="font-medium">{roomLabel(r)}</span>
+                            {r.isLab && <Tag>Лаб</Tag>}
+                            {r.isLecture && <Tag>Лекц</Tag>}
+                          </td>
+                          <td className="px-1 py-2.5">
+                            {state ? (
+                              <button onClick={onShowSensors} title="Мэдрэгчийн дэлгэрэнгүй" className="hover:opacity-80">
+                                <LiveChip state={state} small />
+                              </button>
+                            ) : (
+                              <span className="text-muted">—</span>
+                            )}
+                          </td>
+                          <td className="px-1 py-2.5 text-right">{r.pcs || <span className="text-muted">—</span>}</td>
+                          <td className="px-1 py-2.5 text-right">{r.lights || <span className="text-muted">—</span>}</td>
+                          <td className="px-1 py-2.5 text-right">{r.projectors || <span className="text-muted">—</span>}</td>
+                          <td className="px-1 py-2.5 text-right">{fmtNum(r.powerKw, 2)} кВт</td>
+                          <td className="px-1 py-2.5 text-right">
+                            <span className="inline-flex items-center justify-end gap-2">
+                              <span className="hidden h-1.5 w-16 rounded-full bg-surface-2 sm:inline-block" aria-hidden="true">
+                                <span
+                                  className="block h-full rounded-full bg-accent"
+                                  style={{ width: `${(r.monthlyKwh / maxMonthly) * 100}%` }}
+                                />
+                              </span>
+                              {fmtKwh(r.monthlyKwh)}
+                            </span>
+                          </td>
+                          <td className="px-1 py-2.5 text-right">{fmtMnt(mnt(r.monthlyKwh))}</td>
+                          <td className="px-1 py-2.5 text-right">{fmtCo2(co2(r.monthlyKwh))}</td>
+                        </tr>
+                      );
+                    })}
+                  </Fragment>
+                ))}
+              </tbody>
+            ))}
             <tfoot>
               <tr className="border-t-2 border-line font-semibold">
                 <td className="px-1 py-2.5" colSpan={2}>

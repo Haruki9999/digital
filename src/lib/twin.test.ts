@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import dashboardJson from '../../simulation/web_data/energy_dashboard_data.json';
-import { buildTwin, parseCsv, sumRooms, twin, type DashboardJson } from './twin';
+import { buildTwin, groupByBuildingFloor, parseCsv, sumRooms, twin, type DashboardJson } from './twin';
 
 describe('parseCsv', () => {
   it('splits rows and cells, handles quotes and CRLF', () => {
@@ -51,5 +51,20 @@ describe('digital twin data', () => {
     const t = buildTwin('h\n8,999,0,0,2,,4,0,\n', json);
     expect(t.rooms[0].powerKw).toBeCloseTo((2 * 345 + 4 * 15) / 1000);
     expect(t.rooms[0].dailyKwh).toBeCloseTo(t.rooms[0].powerKw * json.room_consumption.metadata.avg_lights_on_hours_per_day);
+  });
+});
+
+describe('groupByBuildingFloor', () => {
+  it('groups by building, then floors 1–4, named rooms last', () => {
+    const groups = groupByBuildingFloor(twin.rooms);
+    expect(groups.map((g) => g.building)).toEqual(['7', '8']);
+    for (const g of groups) {
+      expect(g.floors.slice(0, 4).map((f) => f.floor)).toEqual([1, 2, 3, 4]);
+      for (const f of g.floors) for (const r of f.rooms) expect(r.floor).toBe(f.floor);
+    }
+    const b8 = groups[1];
+    expect(b8.floors[1].rooms.every((r) => r.room.startsWith('2'))).toBe(true);
+    expect(b8.floors.at(-1)?.floor).toBeNull();
+    expect(groups.flatMap((g) => g.floors.flatMap((f) => f.rooms))).toHaveLength(twin.rooms.length);
   });
 });

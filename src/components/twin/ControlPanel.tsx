@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { hasControlApi, sendPcCommand, type PcAction } from '../../api/client';
 import { Card } from '../Card';
@@ -9,10 +9,10 @@ import { useSettings } from '../../context/SettingsContext';
 import { useCommandLog, type CommandStatus } from '../../hooks/useCommandLog';
 import { offHoursPerNight, savedKwh, savedMnt } from '../../lib/calc';
 import { fmtDateTime, fmtHour, fmtKwh, fmtMnt, fmtNum } from '../../lib/format';
-import { BUILDING_NAMES, roomLabel, type TwinRoom } from '../../lib/twin';
+import { BUILDING_NAMES, floorLabel, groupByBuildingFloor, roomLabel, type TwinRoom } from '../../lib/twin';
 
 // The buttons send commands to the PC control script (POST /pc/command, see API.md).
-// Without VITE_CONTROL_API_URL nothing is sent; the log says so.
+// Without VITE_CONTROL_API_URL (the prototype) a button only shows a "not ready yet" notice.
 
 interface Target {
   action: PcAction;
@@ -22,7 +22,7 @@ interface Target {
 }
 
 const NEXT_STEPS: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'lock', title: 'Админ нэвтрэлт', text: 'Зөвхөн эрх бүхий ажилтан унтраах/асаах товч ашиглана.' },
+  { icon: 'lock', title: 'Админ нэвтрэлт', text: 'Зөвхөн эрх бүхий ажилтан унтраах товч ашиглана.' },
   {
     icon: 'clock',
     title: 'Хуваарьт унтраалт',
@@ -47,9 +47,22 @@ export function ControlPanel({ rooms }: { rooms: TwinRoom[] }) {
   const [busy, setBusy] = useState(false);
 
   const withPcs = rooms.filter((r) => r.pcs > 0);
-  const buildings = [...new Set(withPcs.map((r) => r.building))].sort();
+  const groups = groupByBuildingFloor(withPcs);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!notice) return;
+    const id = window.setTimeout(() => setNotice(null), 3500);
+    return () => window.clearTimeout(id);
+  }, [notice]);
 
   const ask = (t: Target) => {
+    if (!hasControlApi) {
+      setNotice(
+        'Унтраах функц одоогоор бэлэн болоогүй байна. Удахгүй нэмэгдэнэ.',
+      );
+      return;
+    }
     setDelay('10');
     setTarget(t);
   };
@@ -109,68 +122,51 @@ export function ControlPanel({ rooms }: { rooms: TwinRoom[] }) {
 
   return (
     <div className="space-y-4">
-      {!hasControlApi && (
-        <div className="flex gap-3 rounded-xl border border-dashed border-line bg-surface p-4 text-sm">
-          <span className="mt-0.5 text-warn-ink">
-            <Icon name="alert" size={18} />
-          </span>
-          <p className="text-muted">
-            <strong className="text-ink">Унтраах скрипт холбогдоогүй байна.</strong> Товч дарахад тушаал илгээгдэхгүй,
-            зөвхөн бүртгэлд «Илгээгээгүй» гэж тэмдэглэнэ. Скрипт бэлэн болоход <code className="text-ink">.env</code>{' '}
-            файлд <code className="text-ink">VITE_CONTROL_API_URL</code>-ийг оруулна (API.md).
-          </p>
-        </div>
-      )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-        <Card icon="power" title="Компьютер унтраах, асаах" subtitle="Өрөө эсвэл байр бүхэлд нь. Унтраахын өмнө баталгаажуулна.">
-          {buildings.length === 0 ? (
+        <Card icon="power" title="Компьютер унтраах" subtitle="Өрөө эсвэл байр бүхэлд нь. Унтраахын өмнө баталгаажуулна.">
+          {groups.length === 0 ? (
             <p className="text-sm text-muted">Компьютертэй өрөө алга.</p>
           ) : (
             <div className="space-y-6">
-              {buildings.map((b) => {
-                const list = withPcs.filter((r) => r.building === b);
-                const pcs = list.reduce((s, r) => s + r.pcs, 0);
+              {groups.map((g) => {
+                const b = g.building;
+                const pcs = g.rooms.reduce((sum, r) => sum + r.pcs, 0);
                 return (
                   <section key={b}>
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-2 px-3 py-2.5">
                       <p className="text-sm">
                         <span className="font-semibold">{BUILDING_NAMES[`b${b}`] ?? `${b}-р байр`}</span>{' '}
                         <span className="text-muted">
-                          · {list.length} өрөө · {fmtNum(pcs)} компьютер
+                          · {g.rooms.length} өрөө · {fmtNum(pcs)} компьютер
                         </span>
                       </p>
-                      <div className="flex gap-2">
-                        <ActionButton action="wake" label="Бүгдийг асаах" onClick={() => ask({ action: 'wake', building: b, pcs })} />
-                        <ActionButton
-                          action="shutdown"
-                          label="Бүгдийг унтраах"
-                          onClick={() => ask({ action: 'shutdown', building: b, pcs })}
-                        />
-                      </div>
+                      <ActionButton label="Бүгдийг унтраах" onClick={() => ask({ action: 'shutdown', building: b, pcs })} />
                     </div>
-                    <ul className="mt-1 divide-y divide-line">
-                      {list.map((r) => (
-                        <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
-                          <span className="text-sm">
-                            <span className="font-medium">{roomLabel(r)}</span>{' '}
-                            <span className="text-muted">· {r.pcs} компьютер</span>
-                          </span>
-                          <span className="flex gap-2">
-                            <ActionButton
-                              action="wake"
-                              label="Асаах"
-                              small
-                              onClick={() => ask({ action: 'wake', building: b, room: r, pcs: r.pcs })}
-                            />
-                            <ActionButton
-                              action="shutdown"
-                              label="Унтраах"
-                              small
-                              onClick={() => ask({ action: 'shutdown', building: b, room: r, pcs: r.pcs })}
-                            />
-                          </span>
-                        </li>
+                    <ul className="mt-1">
+                      {g.floors.map((f) => (
+                        <Fragment key={f.floor ?? 'other'}>
+                          <li className="px-3 pt-3 pb-1 text-xs font-medium text-muted">
+                            {floorLabel(f.floor)}
+                            {f.rooms.length === 0 && <span className="font-normal"> · компьютертэй өрөө алга</span>}
+                          </li>
+                          {f.rooms.map((r) => (
+                            <li
+                              key={r.id}
+                              className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-2.5 pr-3 pl-5 last:border-0"
+                            >
+                              <span className="text-sm">
+                                <span className="font-medium">{roomLabel(r)}</span>{' '}
+                                <span className="text-muted">· {r.pcs} компьютер</span>
+                              </span>
+                              <ActionButton
+                                label="Унтраах"
+                                small
+                                onClick={() => ask({ action: 'shutdown', building: b, room: r, pcs: r.pcs })}
+                              />
+                            </li>
+                          ))}
+                        </Fragment>
                       ))}
                     </ul>
                   </section>
@@ -253,6 +249,25 @@ export function ControlPanel({ rooms }: { rooms: TwinRoom[] }) {
         </Card>
       </div>
 
+      {notice && (
+        <div
+          role="status"
+          className="card fixed bottom-6 left-1/2 z-30 flex w-[min(92vw,420px)] -translate-x-1/2 items-start gap-3 p-4 text-sm shadow-lg"
+        >
+          <span className="mt-0.5 text-warn-ink">
+            <Icon name="alert" size={18} />
+          </span>
+          <p className="flex-1">{notice}</p>
+          <button
+            onClick={() => setNotice(null)}
+            className="-m-1 rounded-md px-1.5 text-muted hover:bg-surface-2 hover:text-ink"
+            aria-label="Хаах"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       <ConfirmDialog
         open={target !== null}
         title={target?.action === 'shutdown' ? 'Компьютер унтраах уу?' : 'Компьютер асаах уу?'}
@@ -295,24 +310,13 @@ export function ControlPanel({ rooms }: { rooms: TwinRoom[] }) {
   );
 }
 
-function ActionButton({
-  action,
-  label,
-  small = false,
-  onClick,
-}: {
-  action: PcAction;
-  label: string;
-  small?: boolean;
-  onClick: () => void;
-}) {
+function ActionButton({ label, small = false, onClick }: { label: string; small?: boolean; onClick: () => void }) {
   const size = small ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-sm';
-  const tone =
-    action === 'shutdown'
-      ? 'border-line text-bad-ink hover:border-bad hover:bg-bad-soft'
-      : 'border-line text-ink hover:bg-surface';
   return (
-    <button onClick={onClick} className={`inline-flex items-center gap-1.5 rounded-lg border font-medium ${size} ${tone}`}>
+    <button
+      onClick={onClick}
+      className={`inline-flex items-center gap-1.5 rounded-lg border border-line font-medium text-bad-ink hover:border-bad hover:bg-bad-soft ${size}`}
+    >
       <Icon name="power" size={small ? 13 : 15} />
       {label}
     </button>

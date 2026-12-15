@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { Card } from '../components/Card';
 import { shortName } from '../components/DataToolbar';
 import { Segmented } from '../components/Segmented';
@@ -8,9 +8,11 @@ import { ErrorState } from '../components/ErrorState';
 import { IconTile, TreeGlyph, type IconName } from '../components/Icon';
 import { useDataVersion } from '../context/DataContext';
 import { useSettings } from '../context/SettingsContext';
-import { useBuildings } from '../hooks/useData';
+import { byBuilding, useBuildings, useDailyUsage } from '../hooks/useData';
+import { MonthlyReport } from '../components/MonthlyReport';
+import type { ReportOptions } from '../lib/report';
 import { offHoursPerNight, savedCo2, savedKwh, savedMnt, treeEquivalent } from '../lib/calc';
-import { twin } from '../lib/twin';
+import { BUILDING_NAMES, twin } from '../lib/twin';
 import { fmtCo2, fmtHour, fmtKwh, fmtMnt, fmtNum } from '../lib/format';
 
 const TIPS = [
@@ -47,6 +49,22 @@ export default function Savings() {
   const mnt = savedMnt(kwh, config.tariffMntPerKwh);
   const co2 = savedCo2(kwh, config.emissionFactorKgPerKwh);
   const trees = treeEquivalent(co2 * 12, config.kgCo2PerTreePerYear);
+
+  const daily = useDailyUsage();
+  const reportRecords = useMemo(
+    () => (daily.data ? byBuilding(daily.data, buildingId) : undefined),
+    [daily.data, buildingId],
+  );
+  const reportOptions = useMemo<ReportOptions>(
+    () => ({
+      tariffMntPerKwh: config.tariffMntPerKwh,
+      emissionFactorKgPerKwh: config.emissionFactorKgPerKwh,
+      idlePcWatts: config.idlePcWatts,
+      pcs,
+      offHoursPerNight: offH,
+    }),
+    [config.tariffMntPerKwh, config.emissionFactorKgPerKwh, config.idlePcWatts, pcs, offH],
+  );
 
   return (
     <>
@@ -175,6 +193,17 @@ export default function Savings() {
               </Card>
             </div>
           </div>
+
+          {daily.error ? (
+            <ErrorState error={daily.error} onRetry={daily.retry} />
+          ) : (
+            <MonthlyReport
+              records={reportRecords}
+              options={reportOptions}
+              scopeLabel={buildingId ? (BUILDING_NAMES[buildingId] ?? buildingId) : 'Бүх байр (7, 8-р байр)'}
+              shutdownHour={shutdown}
+            />
+          )}
 
           <Card
             icon="trend"

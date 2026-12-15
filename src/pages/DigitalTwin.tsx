@@ -60,7 +60,7 @@ export default function DigitalTwin() {
       <PageHeader
         icon="building"
         title="Хяналт ба удирдлага"
-        intro="Дижитал ихэр: өрөө бүрийн тоног төхөөрөмж, гэрлийн мэдрэгчийн бодит өгөгдөл, компьютер унтраах/асаах."
+        intro="Дижитал ихэр: өрөө бүрийн тоног төхөөрөмж, гэрлийн мэдрэгчийн бодит өгөгдөл, компьютер унтраах."
       >
         <Segmented
           label="Барилга"
@@ -108,7 +108,7 @@ export default function DigitalTwin() {
           tone={hasControlApi ? 'good' : 'neutral'}
           label="Компьютерын удирдлага"
           value={hasControlApi ? 'Холбогдсон' : 'Скрипт холбогдоогүй'}
-          sub="унтраах / асаах"
+          sub="унтраах"
           onClick={() => setTab('control')}
         />
       </div>

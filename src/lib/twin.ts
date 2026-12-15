@@ -236,3 +236,40 @@ export function sumRooms(rooms: TwinRoom[]) {
     yearlyKwh: s((r) => r.yearlyKwh),
   };
 }
+
+/** Floors shown for every building, even when no room on them is in the data yet. */
+export const FLOORS = [1, 2, 3, 4] as const;
+
+export interface FloorGroup {
+  /** 1–4, or null for named rooms without a number ("Уншлагын танхим"). */
+  floor: number | null;
+  rooms: TwinRoom[];
+}
+
+export interface BuildingGroup {
+  building: string;
+  rooms: TwinRoom[];
+  floors: FloorGroup[];
+}
+
+/** "1-р давхар", or "Бусад өрөө" for rooms without a floor. */
+export const floorLabel = (floor: number | null) => (floor === null ? 'Бусад өрөө' : `${floor}-р давхар`);
+
+/**
+ * Group rooms by building (7, 8), then by floor 1–4 (101–199 → 1, 201–299 → 2, …).
+ * Every floor 1–4 is listed, empty or not; named rooms go into a trailing "other" group.
+ * Within a floor, rooms keep the order of `rooms`, so callers sort first.
+ */
+export function groupByBuildingFloor(rooms: TwinRoom[]): BuildingGroup[] {
+  const buildings = [...new Set(rooms.map((r) => r.building))].sort((a, b) => Number(a) - Number(b));
+  return buildings.map((building) => {
+    const inBuilding = rooms.filter((r) => r.building === building);
+    const floors: FloorGroup[] = FLOORS.map((floor) => ({
+      floor,
+      rooms: inBuilding.filter((r) => r.floor === floor),
+    }));
+    const other = inBuilding.filter((r) => r.floor === null || !FLOORS.includes(r.floor as 1));
+    if (other.length) floors.push({ floor: null, rooms: other });
+    return { building, rooms: inBuilding, floors };
+  });
+}

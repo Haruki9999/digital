@@ -172,6 +172,63 @@ input[type='range'] {
   font-variant-numeric: tabular-nums;
 }
 
+/* Printing the monthly report window: only the report, always on a light page. */
+@page {
+  margin: 12mm;
+}
+@media print {
+  :root,
+  [data-theme='dark'] {
+    color-scheme: light;
+    --page: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #eef1f6;
+    --ink: #0f172a;
+    --muted: #5b6577;
+    --border: rgba(15, 23, 42, 0.14);
+    --accent: #0ba5a0;
+    --accent-soft: #d9f6f2;
+    --good: #16a34a;
+    --good-ink: #15803d;
+    --good-soft: #dcf7e3;
+    --bad-ink: #be123c;
+    --bad-soft: #ffe4ea;
+    --warn-ink: #b45309;
+  }
+  body {
+    background: #fff !important;
+  }
+  /* The report <dialog> is a direct child of <body> (portal): hide the app around it. */
+  body:has(dialog.print-area[open]) > :not(dialog.print-area) {
+    display: none !important;
+  }
+  dialog.print-area[open] {
+    position: static;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+    zoom: 0.86;
+  }
+  dialog.print-area section,
+  dialog.print-area header {
+    break-inside: avoid;
+  }
+  dialog.print-area::backdrop {
+    background: transparent;
+  }
+  .no-print {
+    display: none !important;
+  }
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

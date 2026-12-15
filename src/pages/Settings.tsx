@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react';
-import { isMock } from '../api/client';
 import { Card } from '../components/Card';
 import { Icon, IconTile, type IconName } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
@@ -95,7 +94,7 @@ export default function Settings() {
   return (
     <>
       <PageHeader icon="sliders" title="Тохиргоо" intro="Тариф, CO₂ коэффициент, ажлын цаг зэрэг тооцоонд ашиглах утгууд. Энэ хөтөч дээр хадгалагдана." />
-      <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+      <div className="max-w-3xl">
         <Card>
           <form onSubmit={onSubmit} noValidate>
             {GROUPS.map((g, i) => (
@@ -136,22 +135,6 @@ export default function Settings() {
           </form>
         </Card>
 
-        <Card icon="wifi" title="Өгөгдлийн эх сурвалж" className="self-start">
-          <p className="flex items-center gap-2 text-sm">
-            <span className={`h-2 w-2 rounded-full ${isMock ? 'bg-warn' : 'bg-good'}`} aria-hidden="true" />
-            {isMock ? 'Дижитал ихрийн симуляц' : 'Бодит тоолуурын API'}
-          </p>
-          {isMock && (
-            <p className="mt-3 text-sm text-muted">
-              кВт·ц хэрэглээг дижитал ихрийн загвараас (<code className="text-ink">simulation/</code>) тооцож байна.
-              Бодит тоолуурын API бэлэн болоход <code className="text-ink">.env</code> файлд{' '}
-              <code className="text-ink">VITE_API_URL=https://…</code> гэж бичиж, дахин эхлүүлнэ.
-            </p>
-          )}
-          <p className="mt-3 text-sm text-muted">
-            API-ийн тодорхойлолт: <code className="text-ink">API.md</code>
-          </p>
-        </Card>
       </div>
     </>
   );
